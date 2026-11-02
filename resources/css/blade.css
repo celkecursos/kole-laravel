@@ -1,0 +1,93 @@
+/* ============================================================
+   Regras só do kole-laravel. No React o componente decide o que desenhar;
+   no Blade o servidor manda tudo e o estado (sidebar recolhida, tela
+   estreita, menu aberto) vira classe/atributo trocado pelo kole.js.
+   Sem `style` inline em lugar nenhum: funciona com CSP sem 'unsafe-inline'.
+   ============================================================ */
+@layer kole {
+  /* `hidden` sempre esconde, mesmo em classe que define `display` */
+  [hidden] {
+    display: none !important;
+  }
+
+  /* ---------- Estrutura: o que aparece conforme o tamanho da tela ---------- */
+  .lp-layout:not(.lp-vp-mobile) .lp-so-movel,
+  .lp-layout.lp-vp-mobile .lp-nao-movel {
+    display: none !important;
+  }
+  .lp-layout.lp-sidebar-expanded .lp-tb-system {
+    display: none;
+  }
+  .lp-layout:not(.lp-vp-narrow) .lp-sidebar-backdrop,
+  .lp-layout:not(.lp-sidebar-expanded) .lp-sidebar-backdrop {
+    display: none;
+  }
+
+  /* grupos do menu: sanfona com a sidebar aberta, painel lateral recolhida */
+  .lp-layout:not(.lp-sidebar-expanded) .lp-nav-filhos,
+  .lp-layout:not(.lp-sidebar-expanded) .lp-nav-group > .lp-nav-parent .lp-nav-ch--abaixo,
+  .lp-layout.lp-sidebar-expanded .lp-nav-group > .lp-nav-parent .lp-nav-ch--lado {
+    display: none;
+  }
+  .lp-nav-group:not(.lp-grupo-aberto) > .lp-nav-filhos,
+  .lp-nav-sub-grp:not(.lp-sub-open) > .lp-nav-sub-netos {
+    display: none;
+  }
+
+  /* ícone do tema: lua no claro, sol no escuro (o kole.js marca data-lp-escuro) */
+  html[data-lp-escuro] .lp-ic-tema-claro,
+  html:not([data-lp-escuro]) .lp-ic-tema-escuro {
+    display: none;
+  }
+
+  /* densidade marcada no menu */
+  .lp-tb-menu-item[aria-pressed='false'] .lp-tb-menu-check {
+    display: none;
+  }
+
+  /* avatar da topbar (o React passa o tamanho por style) */
+  .lp-avatar-topo {
+    --av-size: 1.875rem;
+  }
+
+  /* ---------- links e formulários no lugar de <button> ---------- */
+  a.lp-btn,
+  a.lp-tb-menu-item,
+  a.lp-pag-bt,
+  a.lp-acao,
+  a.lp-form-menu-item {
+    text-decoration: none;
+  }
+  a.lp-tbl-ordenar {
+    color: inherit;
+    text-decoration: none;
+  }
+  .lp-form-inline {
+    display: contents;
+  }
+  .lp-pag-bt.is-desabilitado {
+    opacity: 0.45;
+    pointer-events: none;
+  }
+
+  /* ---------- select nativo com a moldura do CampoSelect ---------- */
+  .lp-sel-nativo {
+    appearance: none;
+    cursor: pointer;
+    background: transparent;
+  }
+  .lp-sel-nativo:disabled {
+    cursor: not-allowed;
+  }
+  .lp-sel .lp-sel-seta {
+    pointer-events: none;
+  }
+
+  /* ---------- grade do FormSecao sem style inline ---------- */
+  .lp-colunas-1 { --lp-colunas: 1; }
+  .lp-colunas-2 { --lp-colunas: 2; }
+  .lp-colunas-3 { --lp-colunas: 3; }
+  .lp-colunas-4 { --lp-colunas: 4; }
+  .lp-colunas-5 { --lp-colunas: 5; }
+  .lp-colunas-6 { --lp-colunas: 6; }
+}

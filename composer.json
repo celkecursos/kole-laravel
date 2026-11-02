@@ -1,0 +1,66 @@
+{
+    "name": "celke/kole-laravel",
+    "description": "Layout e componentes Blade para sistemas administrativos em Laravel, com o mesmo visual do @celke/kole-react.",
+    "type": "library",
+    "license": "MIT",
+    "keywords": [
+        "laravel",
+        "blade",
+        "componentes",
+        "layout",
+        "admin",
+        "dashboard",
+        "design-system",
+        "pt-br",
+        "celke"
+    ],
+    "homepage": "https://github.com/celkecursos/kole-laravel",
+    "support": {
+        "issues": "https://github.com/celkecursos/kole-laravel/issues",
+        "source": "https://github.com/celkecursos/kole-laravel"
+    },
+    "authors": [
+        {
+            "name": "Cesar Szpak",
+            "role": "Criador"
+        }
+    ],
+    "require": {
+        "php": "^8.2",
+        "illuminate/http": "^11.0 || ^12.0 || ^13.0",
+        "illuminate/support": "^11.0 || ^12.0 || ^13.0",
+        "illuminate/view": "^11.0 || ^12.0 || ^13.0"
+    },
+    "require-dev": {
+        "orchestra/testbench": "^9.0 || ^10.0 || ^11.0",
+        "phpunit/phpunit": "^11.0 || ^12.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "Celke\\Kole\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Celke\\Kole\\Tests\\": "tests/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "Celke\\Kole\\KoleServiceProvider"
+            ],
+            "aliases": {
+                "Kole": "Celke\\Kole\\Facades\\Kole"
+            }
+        }
+    },
+    "scripts": {
+        "test": "phpunit"
+    },
+    "config": {
+        "sort-packages": true
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true
+}

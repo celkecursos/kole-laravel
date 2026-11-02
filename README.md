@@ -19,7 +19,7 @@ parece um sistema só (veja [Junto com Inertia + React](#junto-com-inertia--reac
 composer require celke/kole-laravel
 ```
 
-Requisitos: PHP 8.2+ e Laravel 11, 12 ou 13. O pacote não depende de Alpine
+Requisitos: PHP 8.2+ e Laravel 12 ou 13 (o Laravel 11 saiu do suporte e o Composer recusa instalá-lo por alerta de segurança). O pacote não depende de Alpine
 nem de outra biblioteca JavaScript (convive com Alpine, Livewire e HTMX). A
 fonte Inter e os ícones ([Lucide](https://lucide.dev/icons)) já vêm dentro.
 

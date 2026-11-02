@@ -1,6 +1,6 @@
 {
     "name": "celke/kole-laravel",
-    "description": "Layout e componentes Blade para sistemas administrativos em Laravel, com o mesmo visual do @celke/kole-react.",
+    "description": "Layout e componentes Blade para sistemas administrativos em Laravel 12 e 13, com o mesmo visual do @celke/kole-react.",
     "type": "library",
     "license": "MIT",
     "keywords": [
@@ -27,12 +27,12 @@
     ],
     "require": {
         "php": "^8.2",
-        "illuminate/http": "^11.0 || ^12.0 || ^13.0",
-        "illuminate/support": "^11.0 || ^12.0 || ^13.0",
-        "illuminate/view": "^11.0 || ^12.0 || ^13.0"
+        "illuminate/http": "^12.0 || ^13.0",
+        "illuminate/support": "^12.0 || ^13.0",
+        "illuminate/view": "^12.0 || ^13.0"
     },
     "require-dev": {
-        "orchestra/testbench": "^9.0 || ^10.0 || ^11.0",
+        "orchestra/testbench": "^10.0 || ^11.0",
         "phpunit/phpunit": "^11.0 || ^12.0"
     },
     "autoload": {

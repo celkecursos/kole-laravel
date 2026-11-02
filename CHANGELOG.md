@@ -24,4 +24,5 @@ Primeira versão.
   `sistema`, ponte do Tailwind) e 117 ícones do Lucide 1.60.0.
 - JS sem dependência e compatível com CSP estrita (nonce do Vite ou scripts em
   arquivo; sem `style`/`on*` inline nem `eval`).
-- Testado no Laravel 13 (PHPUnit + Testbench e Playwright num projeto zero).
+- Requer PHP 8.2+ e Laravel 12 ou 13 (CI com PHP 8.2, 8.3 e 8.4); testado
+  também com Playwright num projeto Laravel 13 zero.

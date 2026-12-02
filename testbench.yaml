@@ -1,0 +1,26 @@
+# Workbench: the package's documentation site, the same as kole-react's demo.
+# Run `composer serve` and open http://127.0.0.1:8001 (see README → Development).
+laravel: '@testbench'
+
+providers:
+  - Celke\Kole\KoleServiceProvider
+  - Workbench\App\Providers\WorkbenchServiceProvider
+
+env:
+  - APP_NAME="Celke"
+  - APP_KEY=base64:a29sZS1sYXJhdmVsLXdvcmtiZW5jaC1kZXYta2V5MDA=
+  - APP_DEBUG=true
+  - APP_LOCALE=en
+
+workbench:
+  start: '/'
+  install: false
+  discovers:
+    web: true
+    api: false
+    commands: false
+    components: false
+    views: true
+  build: []
+  assets: []
+  sync: []

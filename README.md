@@ -1,39 +1,45 @@
 # celke/kole-laravel
 
-Layout e componentes **Blade** para sistemas administrativos em Laravel, com o
-mesmo visual do [`@celke/kole-react`](https://github.com/celkecursos/kole-react):
-sidebar recolhível, topbar com busca do menu, tema claro/escuro, densidade,
-formulários ligados ao `old()` e ao `$errors`, tabela com a paginação do
-Laravel, diálogos, confirmação e avisos.
+**Blade** layout and components for admin systems in Laravel, with the same
+look as [`@celke/kole-react`](https://github.com/celkecursos/kole-react):
+collapsible sidebar, topbar with menu search, light/dark theme, density, forms
+tied to `old()` and `$errors`, a table with Laravel pagination, dialogs,
+confirmation and toasts.
 
-- Laravel com **Blade** → este pacote (Composer).
-- Laravel com **Inertia + React** → [`@celke/kole-react`](https://www.npmjs.com/package/@celke/kole-react) (npm).
+- Laravel with **Blade** → this package (Composer).
+- Laravel with **Inertia + React** → [`@celke/kole-react`](https://www.npmjs.com/package/@celke/kole-react) (npm).
 
-Os dois desenham o mesmo HTML (classes `lp-*`) e guardam tema, densidade e
-sidebar nas mesmas chaves do navegador, então um app com páginas dos dois tipos
-parece um sistema só (veja [Junto com Inertia + React](#junto-com-inertia--react)).
+Both draw the same HTML (`kl-*` classes) and keep theme, density and sidebar
+in the same browser keys, so an app with pages of both kinds looks like a
+single system (see [Together with Inertia + React](#together-with-inertia--react)).
 
-## Instalação
+**Coming from 0.x?** 1.0 moved the API to English, like kole-react 1.0. See
+[Upgrading from 0.x](#upgrading-from-0x) and the [CHANGELOG](CHANGELOG.md).
+
+## Installation
 
 ```bash
 composer require celke/kole-laravel
 ```
 
-Requisitos: PHP 8.2+ e Laravel 12 ou 13 (o Laravel 11 saiu do suporte e o Composer recusa instalá-lo por alerta de segurança). O pacote não depende de Alpine
-nem de outra biblioteca JavaScript (convive com Alpine, Livewire e HTMX). A
-fonte Inter e os ícones ([Lucide](https://lucide.dev/icons)) já vêm dentro.
+Requirements: PHP 8.2+ and Laravel 12 or 13 (Laravel 11 is out of support and
+Composer refuses to install it over a security advisory). The package doesn't
+depend on Alpine or any other JavaScript library (it lives with Alpine,
+Livewire and HTMX). The Inter font and the icons ([Lucide](https://lucide.dev/icons))
+come inside.
 
-### CSS e JS (Vite)
+### CSS and JS (Vite)
 
-O CSS e o JS ficam no próprio pacote, em `vendor/celke/kole-laravel/resources`.
-O app importa de lá, sem copiar: o `composer update` traz as correções.
+The CSS and JS live in the package itself, in `vendor/celke/kole-laravel/resources`.
+The app imports them from there, without copying: `composer update` brings the
+fixes.
 
 ```css
-/* resources/css/app.css — com Tailwind 4 (padrão do Laravel) */
-@layer theme, base, kole, components, utilities; /* antes de tudo */
+/* resources/css/app.css — with Tailwind 4 (Laravel's default) */
+@layer theme, base, kole, components, utilities; /* before anything else */
 @import 'tailwindcss';
 @import '../../vendor/celke/kole-laravel/resources/css/kole.css';
-@import '../../vendor/celke/kole-laravel/resources/css/kole-react/tailwind.css'; /* opcional: a ponte abaixo */
+@import '../../vendor/celke/kole-laravel/resources/css/kole-react/tailwind.css'; /* optional: the bridge below */
 ```
 
 ```js
@@ -41,68 +47,70 @@ O app importa de lá, sem copiar: o `composer update` traz as correções.
 import '../../vendor/celke/kole-laravel/resources/js/kole.js';
 ```
 
-A linha `@layer` vem antes do Tailwind: assim o kole vence o preflight
-(botões e campos mantêm o estilo) e os utilitários vencem o kole
-(`<x-kole::alerta class="mt-4">` funciona). A ponte `tailwind.css` faz o
-`dark:` do Tailwind seguir o tema do kole e transforma os tokens em
-utilitários (`bg-surface`, `text-ink`, `text-t3`, `border-border`, `bg-pri`,
+The `@layer` line comes before Tailwind: that way kole beats the preflight
+(buttons and fields keep their style) and the utilities beat kole
+(`<x-kole::alert class="mt-4">` works). The `tailwind.css` bridge makes
+Tailwind's `dark:` follow the kole theme and turns the tokens into utilities
+(`bg-surface`, `text-ink`, `text-t3`, `border-border`, `bg-primary`,
 `rounded-card`…).
 
-Sem Tailwind, basta o `@import` do `kole.css`.
+Without Tailwind, the `kole.css` `@import` is enough.
 
-### Sem Vite
+### Without Vite
 
 ```bash
 php artisan vendor:publish --tag=kole-assets
 ```
 
-Copia CSS, JS e fontes para `public/vendor/kole`:
+Copies CSS, JS and fonts to `public/vendor/kole`:
 
 ```html
 <link rel="stylesheet" href="/vendor/kole/css/kole.css">
 <script type="module" src="/vendor/kole/js/kole.js"></script>
 ```
 
-Depois de atualizar o pacote, rode o comando de novo com `--force`.
+After updating the package, run the command again with `--force`.
 
-## Uso
+## Usage
 
-### A página e o layout
+### The page and the layout
 
 ```blade
 {{-- resources/views/components/layouts/app.blade.php --}}
-<x-kole::pagina :titulo="$titulo ?? null" :vite="['resources/css/app.css', 'resources/js/app.js']">
-    <x-kole::estrutura>
+<x-kole::page :title="$title ?? null" :vite="['resources/css/app.css', 'resources/js/app.js']">
+    <x-kole::app-shell>
         {{ $slot }}
-    </x-kole::estrutura>
-</x-kole::pagina>
+    </x-kole::app-shell>
+</x-kole::page>
 ```
 
 ```blade
-{{-- resources/views/usuarios/index.blade.php --}}
-<x-layouts.app titulo="Usuários">
-    <x-kole::cabecalho-pagina titulo="Usuários" icone="users" trilha>
-        <x-slot:acoes>
-            <x-kole::botao :href="route('users.create')" icone="plus" rotulo="Novo usuário" />
-        </x-slot:acoes>
-    </x-kole::cabecalho-pagina>
+{{-- resources/views/users/index.blade.php --}}
+<x-layouts.app title="Usuários">
+    <x-kole::page-header title="Usuários" icon="users" breadcrumb>
+        <x-slot:actions>
+            <x-kole::button :href="route('users.create')" icon="plus" label="Novo usuário" />
+        </x-slot:actions>
+    </x-kole::page-header>
     …
 </x-layouts.app>
 ```
 
-`<x-kole::pagina>` monta o documento HTML com o script de tema no `<head>`
-(antes do CSS, para quem usa o tema escuro não ver a página clara piscar). Se
-você já tem o seu `<head>`, use só `<x-kole::tema-inicial />` nele.
+`<x-kole::page>` builds the HTML document with the theme script in the
+`<head>` (before the CSS, so whoever uses the dark theme doesn't see the light
+page flash). If you already have your own `<head>`, use only
+`<x-kole::initial-theme />` in it.
 
-`<x-kole::estrutura>` aceita slots `rodape`, `rodapeSidebar` e
-`complementosTopbar`, e props como `:marca`, `:ambiente="['rotulo' => 'Homologação']"`,
-`versao`, `acao-busca` (URL da busca global, `GET ?q=`) e
-`:preferencias="false"` (esconde tema/densidade).
+`<x-kole::app-shell>` takes the `footer`, `sidebarFooter` and `topbarExtras`
+slots, and props such as `:brand`, `:environment="['label' => 'Homologação']"`,
+`version`, `search-action` (global search URL, `GET ?q=`) and
+`:preferences="false"` (hides theme/density).
 
-### Menu, usuário e notificações
+### Menu, user and notifications
 
-Registre uma vez, num service provider do app. O menu é montado a cada
-requisição (permissões e página atual mudam), então funciona também com Octane.
+Register them once, in a service provider of the app. The menu is built on
+every request (permissions and the current page change), so it also works with
+Octane.
 
 ```php
 use Celke\Kole\Facades\Kole;
@@ -110,273 +118,354 @@ use Celke\Kole\Facades\Kole;
 public function boot(): void
 {
     Kole::menu(fn () => [
-        ['itens' => [['rotulo' => 'Painel', 'icone' => 'house', 'route' => 'dashboard']]],
-        ['rotulo' => 'Cadastros', 'itens' => [
-            ['rotulo' => 'Usuários', 'icone' => 'users', 'route' => 'users.index', 'can' => 'index-user'],
-            ['rotulo' => 'Tabelas', 'icone' => 'table', 'filhos' => [
-                ['rotulo' => 'Categorias', 'route' => 'categories.index'],
+        ['items' => [['label' => 'Painel', 'icon' => 'house', 'route' => 'dashboard']]],
+        ['label' => 'Cadastros', 'items' => [
+            ['label' => 'Usuários', 'icon' => 'users', 'route' => 'users.index', 'can' => 'index-user'],
+            ['label' => 'Tabelas', 'icon' => 'table', 'children' => [
+                ['label' => 'Categorias', 'route' => 'categories.index'],
             ]],
         ]],
     ]);
 
-    Kole::usuario(fn ($user) => ['nome' => $user->name, 'cargo' => $user->role?->name, 'foto' => $user->avatar_url]);
+    Kole::user(fn ($user) => ['name' => $user->name, 'role' => $user->role?->name, 'photo' => $user->avatar_url]);
 
-    Kole::menuUsuario(fn () => [
-        ['rotulo' => 'Meu perfil', 'icone' => 'user', 'href' => route('profile.show')],
-        ['rotulo' => 'Sair', 'icone' => 'log-out', 'href' => route('logout'), 'metodo' => 'post', 'destrutivo' => true, 'divisorAntes' => true],
+    Kole::userMenu(fn () => [
+        ['label' => 'Meu perfil', 'icon' => 'user', 'href' => route('profile.show')],
+        ['label' => 'Sair', 'icon' => 'log-out', 'href' => route('logout'), 'method' => 'post', 'destructive' => true, 'dividerBefore' => true],
     ]);
 
-    // sem registrar, o sino não aparece
-    Kole::notificacoes(fn () => auth()->user()?->unreadNotifications->map(fn ($n) => [
-        'titulo' => $n->data['titulo'], 'tempo' => $n->created_at->diffForHumans(), 'naoLida' => true, 'href' => $n->data['url'],
+    // without registering them, the bell doesn't show
+    Kole::notifications(fn () => auth()->user()?->unreadNotifications->map(fn ($n) => [
+        'title' => $n->data['title'], 'time' => $n->created_at->diffForHumans(), 'unread' => true, 'href' => $n->data['url'],
     ])->all() ?? []);
 }
 ```
 
-Chaves do item do menu:
+Menu item keys:
 
-| Chave | O que faz |
+| Key | What it does |
 |---|---|
-| `rotulo` | Texto do item (obrigatório). |
-| `icone` | Nome do ícone do [Lucide](https://lucide.dev/icons). |
-| `route` + `parametros` | Nome da rota. **Se a rota ainda não existe, o item some sem erro.** |
-| `rota` | URL pronta (no lugar de `route`). |
-| `filhos` | Itens do grupo. Grupo sem filhos visíveis some. |
-| `can` | Ability do Gate (string, lista — precisa de todas — ou closure). Sem permissão, some. |
-| `visivel` | `bool` ou closure. |
-| `desabilitado` | Mostra apagado, sem link. |
-| `recarregar` | Só para o kole-react (página fora do Inertia). Veja abaixo. |
+| `label` | Item text (required). |
+| `icon` | [Lucide](https://lucide.dev/icons) icon name. |
+| `route` + `params` | Route name. **If the route doesn't exist yet, the item is dropped without error.** |
+| `href` | A ready URL (instead of `route`). |
+| `children` | Group items. A group with no visible children is dropped. |
+| `can` | Gate ability (a string, a list — needs all of them — or a closure). Without permission, dropped. |
+| `visible` | `bool` or closure. |
+| `disabled` | Shown dimmed, without a link. |
+| `reload` | Only for kole-react (page outside Inertia). See below. |
 
-O item ativo é o de rota mais específica que casa com a página atual (em
-`/pedidos/novo`, "Novo pedido" ganha de "Pedidos"; em `/pedidos/12/editar`,
-fora do menu, o prefixo ainda acende "Pedidos"). O grupo do item ativo já vem
-aberto, e a trilha (`trilha` no cabeçalho) sai do mesmo caminho:
-Início › Cadastros › Tabelas › Categorias.
+The active item is the one with the most specific route that matches the
+current page (on `/orders/new`, "Novo pedido" beats "Pedidos"; on
+`/orders/12/edit`, outside the menu, the prefix still lights "Pedidos"). The
+active item's group already comes open, and the breadcrumb (`breadcrumb` on
+the header) comes from the same path: Início › Cadastros › Tabelas › Categorias.
 
-Itens do menu do usuário: `rotulo`, `icone`, `href`, `metodo` (`post`,
-`delete`… viram `<form>` com CSRF), `destrutivo`, `divisorAntes`, `alvo`
-(`_blank`) e `confirmar` (mensagem de confirmação).
+User menu items: `label`, `icon`, `href`, `method` (`post`, `delete`… become a
+`<form>` with CSRF), `destructive`, `dividerBefore`, `target` (`_blank`) and
+`confirm` (confirmation message).
 
-### Formulários
+### Forms
 
 ```blade
-<x-kole::form titulo="Editar usuário" icone="user" :action="route('users.update', $user)" metodo="put"
-              :voltar="route('users.index')" :identidade="'#'.$user->id" trilha>
-    <x-kole::form-secao legenda="Dados pessoais" icone="user">
-        <x-kole::campo-texto nome="name" rotulo="Nome" :valor="$user->name" obrigatorio class="lp-col-2" />
-        <x-kole::campo-texto nome="email" rotulo="E-mail" tipo="email" :valor="$user->email" obrigatorio class="lp-col-2" />
-        <x-kole::campo-select nome="role_id" rotulo="Perfil" :opcoes="$roles->pluck('name', 'id')" :valor="$user->role_id" />
-        <x-kole::campo-senha nome="password" dica="Deixe em branco para manter" autocomplete="new-password" />
-        <x-kole::campo-textarea nome="bio" rotulo="Sobre" maxlength="500" class="lp-col-full" />
-        <x-kole::campo-marcacao nome="active" rotulo="Usuário ativo" aparencia="chave" :valor="$user->active" />
-    </x-kole::form-secao>
+<x-kole::form title="Editar usuário" icon="user" :action="route('users.update', $user)" method="put"
+              :back="route('users.index')" :brand="'#'.$user->id" breadcrumb>
+    <x-kole::form-section legend="Dados pessoais" icon="user">
+        <x-kole::text-field name="name" label="Nome" :value="$user->name" required class="kl-col-2" />
+        <x-kole::text-field name="email" label="E-mail" type="email" :value="$user->email" required class="kl-col-2" />
+        <x-kole::select-field name="role_id" label="Perfil" :options="$roles->pluck('name', 'id')" :value="$user->role_id" />
+        <x-kole::password-field name="password" tooltip="Deixe em branco para manter" autocomplete="new-password" />
+        <x-kole::textarea-field name="bio" label="Sobre" maxlength="500" class="kl-col-full" />
+        <x-kole::checkbox-field name="active" label="Usuário ativo" appearance="switch" :value="$user->active" />
+    </x-kole::form-section>
 </x-kole::form>
 ```
 
-- O `<x-kole::form>` já põe `@csrf` e `@method`, e o rodapé mostra "N campo(s) a
-  corrigir" quando a validação volta com erro.
-- Cada campo pega o valor do `old()` (depois de um erro) ou de `valor`, e o
-  erro do `$errors`. `nome` aceita ponto: `endereco.cidade` vira
-  `endereco[cidade]`.
-- A senha nunca volta preenchida.
-- `class` vai na moldura do campo (larguras `lp-col-2`, `lp-col-3`,
-  `lp-col-full`; a grade tem 4 colunas, `:colunas` na seção muda). Os outros
-  atributos (`placeholder`, `maxlength`, `autocomplete`, `disabled`…) vão no
-  controle.
-- O checkbox envia `0` quando desmarcado (hidden antes dele); `:desmarcado="null"` tira.
-- `leitura` desabilita tudo e tira o Salvar; `arquivos` envia upload (multipart).
-- Para um controle próprio, use a moldura: `<x-kole::campo rotulo="Cor" for="cor" :erro="$errors->first('cor')">…</x-kole::campo>`.
+- `<x-kole::form>` already adds `@csrf` and `@method`, opens with the same
+  header card as `page-header`, and the footer shows "N campo(s) a corrigir"
+  when validation comes back with errors.
+- Each field takes the value from `old()` (after an error) or from `value`,
+  and the error from `$errors`. `name` takes a dot: `address.city` becomes
+  `address[city]`.
+- The password never comes back filled.
+- `class` goes on the field frame (widths `kl-col-2`, `kl-col-3`,
+  `kl-col-full`; the grid has 4 columns, `:columns` on the section changes it).
+  The other attributes (`placeholder`, `maxlength`, `autocomplete`,
+  `disabled`…) go on the control.
+- The checkbox sends `0` when unchecked (a hidden input before it);
+  `:unchecked-value="null"` removes it.
+- `read-only` disables everything and removes Save; `files` sends uploads
+  (multipart).
+- For a control of your own, use the frame:
+  `<x-kole::field label="Cor" for="cor" :error="$errors->first('cor')">…</x-kole::field>`.
 
-### Tabela e paginação
+### Table and pagination
 
 ```blade
-<x-kole::tabela rotulo="Usuários" :paginador="$users" :por-pagina="[10, 20, 50]" vazio-titulo="Nenhum usuário">
-    <x-slot:cabecalho>
-        <x-kole::tabela-ordenar coluna="name">Nome</x-kole::tabela-ordenar>
+<x-kole::table label="Usuários" :paginator="$users" :per-page="[10, 20, 50]" empty-title="Nenhum usuário">
+    <x-slot:header>
+        <x-kole::table-sort column="name">Nome</x-kole::table-sort>
         <th scope="col">E-mail</th>
-        <th class="lp-tbl-col-acoes" scope="col"><span class="lp-sr">Ações</span></th>
-    </x-slot:cabecalho>
+        <th class="kl-table-col-actions" scope="col"><span class="kl-sr">Ações</span></th>
+    </x-slot:header>
     @foreach ($users as $user)
         <tr>
-            <td class="is-destaque">{{ $user->name }}</td>
+            <td class="is-featured">{{ $user->name }}</td>
             <td>{{ $user->email }}</td>
-            <td class="lp-tbl-col-acoes">
-                <div class="lp-tbl-acoes">
-                    <x-kole::acao-linha icone="pencil" rotulo="Editar" :href="route('users.edit', $user)" />
-                    <x-kole::acao-linha icone="trash-2" rotulo="Remover" severidade="err" metodo="delete"
-                        :href="route('users.destroy', $user)" :confirmar="'O usuário '.$user->name.' será removido.'" />
+            <td class="kl-table-col-actions">
+                <div class="kl-table-actions">
+                    <x-kole::row-action icon="pencil" label="Editar" :href="route('users.edit', $user)" />
+                    <x-kole::row-action icon="trash-2" label="Remover" severity="danger" method="delete"
+                        :href="route('users.destroy', $user)" :confirm="'O usuário '.$user->name.' será removido.'" />
                 </div>
             </td>
         </tr>
     @endforeach
-</x-kole::tabela>
+</x-kole::table>
 ```
 
-A paginação aceita `paginate()` e `simplePaginate()`. Para usar o visual do
-kole nos `->links()` do app inteiro: `Paginator::defaultView('kole::paginacao.laravel')`.
+Pagination takes `paginate()` and `simplePaginate()`. To use the kole look on
+the whole app's `->links()`: `Paginator::defaultView('kole::pagination.laravel')`.
 
-`tabela-ordenar` e `por-pagina` só montam os links (`?ordenar=name&direcao=asc`,
-`?por_pagina=20`). **O controller valida os valores** antes de usar
-(`in_array($coluna, ['name', 'email'])`), nunca passe o que vem da URL direto
-para o `orderBy` ou para o `paginate`.
+`table-sort` and `per-page` only build the links (`?sort=name&direction=asc`,
+`?per_page=20`). **The controller validates the values** before using them
+(`in_array($column, ['name', 'email'])`): never pass what comes from the URL
+straight to `orderBy` or `paginate`.
 
-### Mensagens, confirmação e diálogos
+### Messages, confirmation and dialogs
 
 ```php
 return redirect()->route('users.index')->with('sucesso', 'Usuário salvo.');
-// ou: ->with('erro', ['titulo' => 'Não foi possível salvar', 'detalhe' => 'Tente de novo.'])
+// or: ->with('erro', ['title' => 'Não foi possível salvar', 'detail' => 'Tente de novo.'])
 ```
 
-As chaves da sessão que viram aviso (toast) estão em `config('kole.flash')`
+The session keys that become a toast are in `config('kole.flash')`
 (`sucesso`, `success`, `status`, `info`, `aviso`, `warning`, `erro`, `error`).
+They are the app's own keys, so the Portuguese ones stay.
 
-Confirmação antes de enviar, em qualquer `<form>`, botão ou link:
+Confirmation before submitting, on any `<form>`, button or link:
 
 ```blade
 <form method="POST" action="{{ route('users.destroy', $user) }}"
-      data-lp-confirmar="O usuário será removido." data-lp-confirmar-titulo="Remover usuário?"
-      data-lp-confirmar-rotulo="Remover" data-lp-confirmar-severidade="err">
+      data-kl-confirm="O usuário será removido." data-kl-confirm-title="Remover usuário?"
+      data-kl-confirm-label="Remover" data-kl-confirm-severity="danger">
 ```
 
-Diálogo:
+Dialog:
 
 ```blade
-<x-kole::botao rotulo="Novo" icone="plus" data-lp-abrir="novo-usuario" />
+<x-kole::button label="Novo" icon="plus" data-kl-open="novo-usuario" />
 
-<x-kole::dialogo id="novo-usuario" titulo="Novo usuário" icone="user-plus" :aberto="$errors->any()">
+<x-kole::dialog id="novo-usuario" title="Novo usuário" icon="user-plus" :open="$errors->any()">
     <form id="form-novo" method="POST" action="{{ route('users.store') }}">@csrf …</form>
-    <x-slot:rodape>
-        <x-kole::botao rotulo="Cancelar" severidade="secundario" data-lp-fechar />
-        <x-kole::botao type="submit" form="form-novo" rotulo="Salvar" icone="save" />
-    </x-slot:rodape>
-</x-kole::dialogo>
+    <x-slot:footer>
+        <x-kole::button label="Cancelar" severity="secondary" data-kl-close />
+        <x-kole::button type="submit" form="form-novo" label="Salvar" icon="save" />
+    </x-slot:footer>
+</x-kole::dialog>
 ```
 
-O diálogo prende o foco, fecha no Esc e na máscara e devolve o foco a quem
-abriu. Em JavaScript: `Kole.toast({ severidade: 'ok', titulo: 'Salvo' })`,
-`await Kole.confirmar({ titulo: 'Remover?', severidade: 'err' })`,
-`Kole.abrirDialogo('id')`, `Kole.definirTema('escuro')`. Para HTML que chega
-depois (HTMX, fetch), `Kole.iniciar(elemento)` aplica o estado inicial.
+The dialog traps the focus, closes on Esc and on the mask, and gives the focus
+back to whoever opened it. In JavaScript: `Kole.toast({ severity: 'success', title: 'Salvo' })`,
+`await Kole.confirm({ title: 'Remover?', severity: 'danger' })`,
+`Kole.openDialog('id')`, `Kole.setTheme('dark')`. For HTML that arrives later
+(HTMX, fetch), `Kole.start(element)` applies the initial state.
 
-## Componentes
+## Components
 
-| Grupo | Componentes |
+| Group | Components |
 |---|---|
-| Página | `pagina`, `tema-inicial`, `estrutura`, `cabecalho-pagina`, `trilha`, `tela-login` |
-| Ações | `botao` (com `href` vira link), `acao-linha` |
-| Formulário | `form`, `form-secao`, `campo`, `campo-texto`, `campo-senha`, `campo-textarea`, `campo-select`, `campo-marcacao` |
-| Dados | `tabela`, `tabela-ordenar`, `paginacao`, `card`, `status`, `badge`, `avatar`, `vazio`, `icone` |
-| Avisos | `alerta`, `dialogo`, `confirmacao`, `toasts` |
+| Page | `page`, `initial-theme`, `app-shell`, `page-header`, `breadcrumb`, `login-screen`, `welcome`, `error-screen` |
+| Actions | `button` (with `href` it becomes a link), `row-action`, `button-group`, `button-toolbar`, `close-button` |
+| Form | `form`, `form-section`, `field`, `text-field`, `password-field`, `textarea-field`, `select-field`, `checkbox-field`, `currency-field`, `state-field`, `person-type-field`, `rating` |
+| Data | `table`, `table-sort`, `pagination`, `card`, `card-list`, `list`, `list-item`, `details`, `stat`, `stat-group`, `status`, `badge`, `chip`, `avatar`, `empty-state`, `icon`, `money`, `amounts`, `hide-amounts-button`, `license-plate` |
+| Content | `quote`, `code-block`, `image`, `figure`, `collapsible` |
+| Feedback | `alert`, `dialog`, `confirm`, `toasts`, `progress`, `spinner`, `loading`, `skeleton` |
 
-Os nomes e as props seguem o kole-react (`severidade`, `aparencia`, `rotulo`,
-`icone`…). Diferenças do Blade: funções do React viram URLs e formulários
-(`href`, `action`, `metodo`), e os campos usam `nome` + `valor` no lugar de
-`valor` + `aoMudar`. Dica (tooltip) em qualquer elemento: `data-lp-dica="texto"`.
+Names and props follow kole-react (`severity`, `appearance`, `label`,
+`icon`…). Blade differences: React functions become URLs and forms (`href`,
+`action`, `method`), and fields use `name` + `value` instead of `value` +
+`onChange`. A tooltip on any element: `data-kl-tooltip="text"`. `button-group`
+doesn't hand `severity`/`appearance` down to its buttons (Blade has no context
+for it): set them on each button. A `collapsible` opens with any
+`data-kl-toggle="its-id"` element.
 
-Ícones: o nome do Lucide (`icone="save"`, `icone="trash-2"`), os mesmos 117
-registrados no kole-react. Para outros: `Icones::registrar(['rocket' => '<path d="…"/>'])`
-com o conteúdo de dentro do `<svg>` do [lucide.dev](https://lucide.dev/icons).
+Sizes that come from data (a skeleton width, a progress percentage, an avatar
+size) never go into an inline `style`: the component prints `data-kl-vars` and
+kole.js applies them, so a strict CSP keeps working.
 
-## Tema e tokens
+### Money and currency
 
-Toda cor e medida vem dos tokens do kole (variáveis CSS). Para mudar a marca,
-redefina no CSS do app, que fica fora da camada `kole` e sempre vence:
+```blade
+<x-kole::currency-field name="price" label="Preço" :value="$product->price" />
+<x-kole::currency-field name="price_usd" label="Preço em dólar" currency="USD" />
+<x-kole::currency-field name="price_eur" label="Preço em euro" currency="EUR" />
+
+<x-kole::amounts storage-key="balance-hidden">
+    <x-kole::money :value="$balance" size="accent" /> <x-kole::hide-amounts-button />
+    <x-kole::money :value="8900" type="income" strong />            {{-- +R$ 8.900,00 in green --}}
+    <x-kole::money :value="320" currency="USD" type="expense" />    {{-- −US$ 320,00 in red --}}
+</x-kole::amounts>
+```
+
+`currency-field` is typed from the right (cents first) and sends the number in
+`name` (`1234.56`), ready for a `numeric` rule and a decimal column. The symbol
+follows pt-BR (`R$`, `US$`, `€`). `money` takes `type` (`income`, `expense`,
+`neutral`), `colorize`, `currency`, `compact` (`R$ 1,3 mi`) and `size`; inside
+`amounts`, the eye hides and shows every amount. In PHP, the same formatting is
+in `Celke\Kole\Format::currency()`.
+
+Icons: the Lucide name (`icon="save"`, `icon="trash-2"`), the same 117
+registered in kole-react. For others: `Icons::register(['rocket' => '<path d="…"/>'])`
+with the content inside the `<svg>` from [lucide.dev](https://lucide.dev/icons).
+
+## Theme and tokens
+
+Every color and size comes from the kole tokens (CSS variables). To change the
+brand, redefine them in the app's CSS, which sits outside the `kole` layer and
+always wins:
 
 ```css
 :root {
-  --pri: #0f766e;
-  --pri-ink: #115e59;
+  --primary: #0f766e;
+  --primary-ink: #115e59;
 }
 [data-theme='dark'] {
-  --pri: #2dd4bf;
-  --pri-ink: #5eead4;
+  --primary: #2dd4bf;
+  --primary-ink: #5eead4;
 }
 ```
 
-Tema e densidade padrão ficam em `config/kole.php`
-(`php artisan vendor:publish --tag=kole-config`), junto com a marca, a tarja de
-ambiente e a versão. A pessoa troca pela topbar e a escolha fica no navegador
-(`lp-preferencias`, a mesma chave do kole-react).
+Default theme and density are in `config/kole.php`
+(`php artisan vendor:publish --tag=kole-config`), along with the brand
+(`KOLE_BRAND_NAME`, default `APP_NAME`, and `KOLE_BRAND_SUBTITLE`), the
+environment band and the version. The version is automatic: the `version` of the
+app's composer.json, then of its package.json, then the newest git tag, shown at
+the foot of the sidebar and on the login screen. To set it in the deploy, use
+`KOLE_VERSION=2.3.1`; to hide it, `null` in the config. People change theme and
+density in the topbar and the
+choice stays in the browser (`kl-preferences`, the same key as kole-react).
 
-Regras de elemento do app (`a { color }`, `h1 { … }`) também atingem os
-componentes, porque CSS fora de camada vence a camada `kole`: escope essas
-regras (por exemplo, `.conteudo-artigo h1`).
+App element rules (`a { color }`, `h1 { … }`) also reach the components,
+because CSS outside a layer beats the `kole` layer: scope those rules (for
+example, `.article-content h1`).
 
-## Segurança
+## Security
 
-- Todo texto passa pelo escape do Blade (`{{ }}`), inclusive rótulos do menu,
-  nome do usuário, mensagens da sessão e avisos criados pelo JS
-  (`textContent`, nunca `innerHTML`).
-- URLs que vêm de dados (menu, perfil, notificações, logo) passam por
-  `Celke\Kole\Url`: só caminhos relativos, `http(s)`, `mailto` e `tel`.
-  `javascript:` e `data:` viram `#`.
-- Ações que alteram dados (Sair, Remover) são `<form method="POST">` com CSRF,
-  nunca link `GET`. Links com `target="_blank"` levam `rel="noopener noreferrer"`.
-- Ícone só sai do registro do pacote (nome desconhecido não gera HTML).
-- **CSP sem `'unsafe-inline'`**: nenhum componente usa `style` nem `on*`
-  inline. Os dois scripts que rodam antes da pintura (tema e sidebar) levam o
-  nonce do `Vite::useCspNonce()`; sem nonce, use `KOLE_SCRIPTS=arquivo` e
-  `vendor:publish --tag=kole-assets` para carregá-los como arquivo
-  (`script-src 'self'`). O JS não usa `eval`, então funciona sem
+- All text goes through Blade's escaping (`{{ }}`), including menu labels,
+  the user name, session messages and toasts created by the JS
+  (`textContent`, never `innerHTML`).
+- URLs that come from data (menu, profile, notifications, logo) go through
+  `Celke\Kole\Url`: only relative paths, `http(s)`, `mailto` and `tel`.
+  `javascript:` and `data:` become `#`.
+- Actions that change data (Sign out, Remove) are `<form method="POST">` with
+  CSRF, never a `GET` link. Links with `target="_blank"` get
+  `rel="noopener noreferrer"`.
+- An icon only comes from the package registry (an unknown name renders no HTML).
+- **CSP without `'unsafe-inline'`**: no component uses inline `style` or
+  `on*`. The two scripts that run before the paint (theme and sidebar) carry
+  the `Vite::useCspNonce()` nonce; without a nonce, use `KOLE_SCRIPTS=file`
+  and `vendor:publish --tag=kole-assets` to load them as files
+  (`script-src 'self'`). The JS doesn't use `eval`, so it works without
   `'unsafe-eval'`.
 
-## Junto com Inertia + React
+## Together with Inertia + React
 
-Num app com páginas Blade e páginas Inertia, cada página usa o layout da sua
-tecnologia, com o menu definido uma vez só, aqui:
+In an app with Blade pages and Inertia pages, each page uses its own
+technology's layout, with the menu defined only once, here:
 
 ```php
 // app/Http/Middleware/HandleInertiaRequests.php
 public function share(Request $request): array
 {
-    return [...parent::share($request), 'menu' => Kole::menuParaInertia()];
+    return [...parent::share($request), 'menu' => Kole::menuForInertia()];
 }
 ```
 
-`menuParaInertia()` devolve o menu já filtrado (rotas e permissões) no formato
-`nav` da `Estrutura` do kole-react. Marque as páginas Blade com
-`'recarregar' => true`: no React o link vira `<a>` comum e abre com recarga
-completa (o `<Link>` do Inertia só serve para páginas Inertia). Tema,
-densidade e sidebar recolhida usam as mesmas chaves nos dois.
+`menuForInertia()` returns the menu already filtered (routes and permissions)
+in the `nav` format of kole-react's `AppShell`. Mark the Blade pages with
+`'reload' => true`: in React the link becomes a plain `<a>` and opens with a
+full reload (Inertia's `<Link>` only works for Inertia pages). Theme, density
+and collapsed sidebar use the same keys in both. Use kole-react 1.0 with
+kole-laravel 1.0: the 0.x versions use the `lp-` classes.
 
-## Personalizar o HTML
+## Upgrading from 0.x
+
+1.0 renames components, props, values, slots, CSS classes, `data-*`
+attributes, PHP methods and the JS API to English. The full list is in the
+[CHANGELOG](CHANGELOG.md). The views are migrated by kole-react's
+`kole-migrate`, which reads `.blade.php`:
+
+```sh
+npx -p @celke/kole-react@1 kole-migrate             # dry run: lists what would change
+npx -p @celke/kole-react@1 kole-migrate --write     # applies
+composer require celke/kole-laravel:^1.0            # only afterwards
+```
+
+What the script can't see (PHP arrays and calls) keeps working until 2.0:
+the 0.x keys (`rotulo`, `filhos`, `rota`…), values (`ok`, `err`, `escuro`…),
+a published 0.x `config/kole.php`, the old method names (`Kole::usuario()`…)
+and class names (`Celke\Kole\Icones`…) are read and converted. Then check by
+hand what the script lists under "To check by hand", the URL parameters your
+controllers read (`sort`, `direction`, `per_page`) and your own CSS that
+targets `lp-` classes.
+
+## Customizing the HTML
 
 ```bash
 php artisan vendor:publish --tag=kole-views
 ```
 
-Copia as views para `resources/views/vendor/kole`, e o app passa a ser dono
-delas (deixa de receber as correções do pacote nesses arquivos). Prefira
-personalizar pelos tokens e por CSS.
+Copies the views to `resources/views/vendor/kole`, and the app becomes their
+owner (it stops getting the package's fixes in those files). Prefer
+customizing through the tokens and CSS.
 
-## Desenvolvimento
+## Development
 
 ```bash
 composer install
 composer test        # PHPUnit + Orchestra Testbench
+composer serve       # documentation site at http://127.0.0.1:8001
 ```
 
-O CSS (`resources/css/kole-react/`) e os ícones (`resources/icones/lucide.php`)
-são copiados do kole-react, que é a referência visual. Uma mudança visual nasce
-lá e chega aqui com:
+`composer serve` opens the package's documentation site, the same as
+kole-react's demo, running inside the package (Orchestra Testbench workbench):
+each component page has the summary, the usage, live examples with their Blade
+code and the props read from the component's `@props`. The CSS and JS come
+straight from `resources/`, so a change shows on reload, with no build. The
+files follow kole-react's demo:
+
+| kole-react (demo/) | kole-laravel (workbench/resources/views/) |
+|---|---|
+| `docs/pages/components/button.tsx` | `docs/components/button.blade.php` |
+| `docs/examples/button/Colors.tsx` | `docs/examples/button/colors.blade.php` |
+| `docs/pages/Installation.tsx` | `docs/guides/installation.blade.php` |
+| `pages/ui/Alerts.tsx` | `pages/ui/alerts.blade.php` |
+
+The menu (`workbench/config/docs.php`) and the page titles and summaries
+(`workbench/config/docs-pages.php`) are the same as kole-react's; a page shows
+in the menu once its view exists.
+
+The CSS (`resources/css/kole-react/`) and the icons (`resources/icons/lucide.php`)
+are copied from kole-react, which is the visual reference. A visual change is
+born there and arrives here with:
 
 ```bash
-npm run build --prefix ../kole-react        # na pasta irmã do kole-react
-node scripts/sincronizar-kole-react.mjs     # KOLE_REACT=/outro/caminho para outra pasta
+npm run build --prefix ../kole-react     # in kole-react's sibling folder
+node scripts/sync-kole-react.mjs         # KOLE_REACT=/other/path for another folder
 ```
 
-Regras só do Blade ficam em `resources/css/blade.css`. Mudança de classe ou de
-estrutura de um componente no kole-react pede o ajuste do componente Blade
-correspondente.
+Blade-only rules live in `resources/css/blade.css`. A class or structure change
+in a kole-react component calls for adjusting the matching Blade component.
 
-Publicar uma versão nova: registre no [CHANGELOG](CHANGELOG.md) e crie a tag
-(`git tag v0.1.1 && git push origin v0.1.1`). O Packagist lê a versão da tag;
-antes da 1.0, uma versão `0.x` nova muda a aparência ou a API.
+Publishing a new version: record it in the [CHANGELOG](CHANGELOG.md) and create
+the tag (`git tag v1.0.1 && git push origin v1.0.1`). Packagist reads the
+version from the tag; within 1.x, a new version doesn't break the API.
 
-## Autor
+## Author
 
-Criado por **Cesar Szpak**.
+Created by **Cesar Szpak**.
 
-## Licença
+## License
 
-MIT © 2026 Celke — veja o arquivo [LICENSE](https://github.com/celkecursos/kole-laravel/blob/main/LICENSE).
+MIT © 2026 Celke — see the [LICENSE](https://github.com/celkecursos/kole-laravel/blob/main/LICENSE) file.

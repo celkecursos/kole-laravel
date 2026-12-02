@@ -6,67 +6,73 @@ use Illuminate\Support\Facades\Vite;
 use Illuminate\Support\HtmlString;
 
 /**
- * Os scripts que precisam rodar antes da primeira pintura (tema e estado da
- * sidebar). Dois modos, em `config('kole.scripts')`:
+ * The scripts that must run before the first paint (theme and sidebar
+ * state). Two modes, in `config('kole.scripts')`:
  *
- * - `inline` (padrão): o conteúdo vai dentro do <script>, com o nonce do
- *   `Vite::useCspNonce()` quando o app usa CSP com nonce;
- * - `arquivo`: <script src> para public/vendor/kole/js (depois do
- *   `vendor:publish --tag=kole-assets`), para CSP `script-src 'self'` sem nonce.
+ * - `inline` (default): the content goes inside the <script>, with the
+ *   `Vite::useCspNonce()` nonce when the app uses a CSP with a nonce;
+ * - `file`: <script src> to public/vendor/kole/js (after
+ *   `vendor:publish --tag=kole-assets`), for a CSP `script-src 'self'` without a nonce.
  *
- * O conteúdo é sempre o dos arquivos do pacote, nunca dado do usuário.
+ * The content is always the package's files, never user data.
  */
 class Scripts
 {
-    private const TEMAS = ['sistema', 'claro', 'escuro'];
+    private const THEMES = ['system', 'light', 'dark'];
 
-    private const DENSIDADES = ['compacta', 'confortavel', 'espacosa'];
+    private const DENSITIES = ['compact', 'comfortable', 'spacious'];
 
     /** @var array<string, string> */
     private static array $cache = [];
 
-    public static function tema(?string $tema = null, ?string $densidade = null): HtmlString
+    public static function theme(?string $theme = null, ?string $density = null): HtmlString
     {
-        $tema = in_array($tema, self::TEMAS, true) ? $tema : self::padrao('kole.tema', self::TEMAS, 'sistema');
-        $densidade = in_array($densidade, self::DENSIDADES, true)
-            ? $densidade
-            : self::padrao('kole.densidade', self::DENSIDADES, 'confortavel');
+        $theme = in_array($theme, self::THEMES, true) ? $theme : self::fallback('kole.theme', self::THEMES, 'system');
+        $density = in_array($density, self::DENSITIES, true)
+            ? $density
+            : self::fallback('kole.density', self::DENSITIES, 'comfortable');
 
-        return self::script('tema-inicial.js', ['data-tema' => $tema, 'data-densidade' => $densidade]);
+        return self::script('initial-theme.js', ['data-theme' => $theme, 'data-density' => $density]);
     }
 
-    public static function estrutura(): HtmlString
+    public static function appShell(): HtmlString
     {
-        return self::script('estrutura-inicial.js');
+        return self::script('app-shell-init.js');
     }
 
-    /** @param  array<string, string>  $dados */
-    private static function script(string $arquivo, array $dados = []): HtmlString
+    /** @param  array<string, string>  $data */
+    private static function script(string $file, array $data = []): HtmlString
     {
-        $atributos = '';
-        foreach ($dados as $nome => $valor) {
-            $atributos .= ' '.$nome.'="'.e($valor).'"';
+        $attributes = '';
+        foreach ($data as $name => $value) {
+            $attributes .= ' '.$name.'="'.e($value).'"';
         }
 
-        if (config('kole.scripts', 'inline') === 'arquivo') {
-            return new HtmlString('<script src="'.e(asset('vendor/kole/js/'.$arquivo)).'"'.$atributos.'></script>');
+        if (in_array(config('kole.scripts', 'inline'), ['file', 'arquivo'], true)) {
+            return new HtmlString('<script src="'.e(asset('vendor/kole/js/'.$file)).'"'.$attributes.'></script>');
         }
 
         $nonce = Vite::cspNonce();
         if ($nonce) {
-            $atributos .= ' nonce="'.e($nonce).'"';
+            $attributes .= ' nonce="'.e($nonce).'"';
         }
-        // sem o comentário do topo: não precisa ir para cada página
-        $conteudo = self::$cache[$arquivo] ??= trim((string) preg_replace('#^\s*/\*.*?\*/\s*#s', '', (string) file_get_contents(__DIR__.'/../resources/js/'.$arquivo)));
+        // without the top comment: it doesn't need to go to every page
+        $content = self::$cache[$file] ??= trim((string) preg_replace('#^\s*/\*.*?\*/\s*#s', '', (string) file_get_contents(__DIR__.'/../resources/js/'.$file)));
 
-        return new HtmlString('<script'.$atributos.'>'.$conteudo.'</script>');
+        return new HtmlString('<script'.$attributes.'>'.$content.'</script>');
     }
 
-    /** @param  list<string>  $validos */
-    private static function padrao(string $chave, array $validos, string $padrao): string
+    /** @param  list<string>  $valid */
+    private static function fallback(string $key, array $valid, string $fallback): string
     {
-        $valor = config($chave);
+        $value = config($key);
 
-        return in_array($valor, $validos, true) ? $valor : $padrao;
+        return in_array($value, $valid, true) ? $value : $fallback;
+    }
+
+    /** 0.x method names (`tema`, `estrutura`): same methods, until 2.0. */
+    public static function __callStatic(string $name, array $arguments): mixed
+    {
+        return static::{Legacy::method(static::class, $name)}(...$arguments);
     }
 }

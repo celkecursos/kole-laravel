@@ -1,7 +1,7 @@
 * text=auto eol=lf
 *.woff2 binary
 
-# fora do pacote baixado pelo Composer (dist): só o que o app usa
+# left out of the package Composer downloads (dist): only what the app uses
 /.github export-ignore
 /tests export-ignore
 /scripts export-ignore
@@ -9,3 +9,5 @@
 /.gitignore export-ignore
 /.editorconfig export-ignore
 /phpunit.xml.dist export-ignore
+/workbench export-ignore
+/testbench.yaml export-ignore

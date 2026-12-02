@@ -1,0 +1,4 @@
+{{-- Bars (left axis) and lines (right axis): <x-kole::combo-chart title="Pedidos e ticket" :data="$rows" :x-axis="…" :y-axis="['label' => 'Pedidos']" :right-y-axis="['label' => 'Ticket', 'unit' => 'R$']" :bars="[['key' => 'orders', 'label' => 'Pedidos']]" :rows="[['key' => 'ticket', 'label' => 'Ticket médio']]" />. Takes every <x-kole::chart> prop. --}}
+@props(['bars' => [], 'rows' => [], 'xAxis' => ['key' => 'x', 'type' => 'category'], 'yAxis' => null, 'rightYAxis' => null, 'labelsOnBars' => false, 'emptyText' => null, 'viewData' => true])
+<x-kole::chart {{ $attributes }} :x-axis="$xAxis" :y-axis="$yAxis" :right-y-axis="$rightYAxis" :labels-on-bars="$labelsOnBars" :empty-text="$emptyText" :view-data="$viewData"
+               :series="array_merge(array_map(fn ($s) => ['type' => 'bar'] + $s, $bars), array_map(fn ($s) => ['type' => 'line'] + $s, $rows))" />

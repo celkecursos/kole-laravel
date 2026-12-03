@@ -1,0 +1,121 @@
+/* Workbench-only helpers: what kole-react's examples write as inline `style`
+   (the Blade examples keep the CSP rule: no inline style). */
+.demo-dark-box {
+  display: inline-flex;
+  padding: 0.5rem;
+  border-radius: 0.5rem;
+  background: var(--navy);
+}
+.demo-title-reset {
+  margin: 0;
+}
+.demo-align-center {
+  align-items: center;
+  gap: 0.875rem;
+}
+.demo-grow {
+  flex: 1;
+}
+.demo-p-reset {
+  margin: 0;
+}
+.demo-max-24 {
+  max-width: 24rem;
+}
+.demo-max-32 {
+  max-width: 32rem;
+}
+.demo-max-40 {
+  max-width: 40rem;
+}
+.demo-line--end {
+  justify-content: flex-end;
+}
+.demo-bordered {
+  border: var(--hairline) solid var(--border);
+  border-radius: var(--r-card);
+}
+.wb-swatch {
+  background: var(--wb-swatch);
+}
+.wb-mb-0 {
+  margin-bottom: 0;
+}
+.wb-caption {
+  font-size: var(--fs-caption);
+  color: var(--t4);
+}
+.wb-inline {
+  display: inline-block;
+}
+
+/* ui/images: badge over the photo and the "no photo" text */
+.wb-photo-badge { position: absolute; left: 6px; top: 6px; }
+.wb-photo-missing { font-size: var(--fs-caption); color: var(--t4); }
+
+/* fields: the file viewer's frame (React: inline style on the wrapper) */
+.wb-viewer-box { height: 22rem; display: flex; border: var(--hairline) solid var(--border); border-radius: var(--r-card); overflow: hidden; }
+.wb-viewer-box[hidden] { display: none; }
+
+/* chat examples (React: inline style on the wrapper) */
+.wb-chat-box { height: 26rem; display: flex; }
+.wb-chat-box--tall { height: 28rem; display: block; }
+.wb-chat-box--list { height: 26rem; max-width: 18rem; display: block; }
+
+/* calendar: mini-calendar beside the week (React: inline style) */
+.wb-calendar-repeat { display: flex; flex-wrap: wrap; gap: 1rem; align-items: flex-start; }
+.wb-calendar-main { flex: 1 1 30rem; min-width: 0; }
+
+/* ui pages: alignment helpers (React: inline style) */
+.wb-line-top { align-items: flex-start; gap: 1.5rem; }
+
+/* typography page (React: inline style) */
+.wb-fs, .wb-fs-token { font-size: var(--wb-fs); }
+.wb-fw-800 { font-weight: 800; } .wb-fw-700 { font-weight: 700; } .wb-fw-600 { font-weight: 600; }
+.wb-fw-500 { font-weight: 500; } .wb-fw-400 { font-weight: 400; } .wb-fw-300 { font-weight: 300; }
+.wb-lh { line-height: var(--wb-lh); }
+.wb-ta-start { text-align: start; } .wb-ta-center { text-align: center; } .wb-ta-end { text-align: end; } .wb-ta-justify { text-align: justify; }
+.wb-nowrap { white-space: nowrap; } .wb-anywhere { overflow-wrap: anywhere; }
+
+/* utilities for the demo pages (kole-react writes these as inline style; here no inline style: CSP) */
+.wb-m-0 { margin: 0 !important; }
+.wb-mb-2 { margin-bottom: 0.5rem; }
+.wb-mt-2 { margin-top: 0.5rem; }
+.wb-mt-3 { margin-top: 0.75rem; }
+.wb-jc-start { justify-content: flex-start; }
+.wb-jc-center { justify-content: center; }
+.wb-jc-end { justify-content: flex-end; }
+.wb-jc-between { justify-content: space-between; }
+.wb-ai-start { align-items: flex-start; }
+.wb-ai-stretch { align-items: stretch; }
+.wb-gap-1 { gap: 0.25rem; }
+.wb-flex-1 { flex: 1; }
+.wb-success-fg { color: var(--success-fg); }
+.wb-info-fg { color: var(--info-fg); }
+.wb-t3 { color: var(--t3); }
+.wb-tone-fg { color: var(--tone-fg); }
+.wb-inherit { color: inherit; }
+.wb-inherit-85, .demo-cards-quote footer.wb-inherit-85 { color: inherit; opacity: 0.85; }
+.wb-tag-success { color: var(--success-fg); font-weight: 700; font-size: var(--fs-caption); }
+.wb-fs-title { font-size: var(--fs-title); }
+.wb-cards-badge-line { justify-content: space-between; margin: 0.625rem 0 0.25rem; }
+.wb-cards-about { margin: 0.75rem 0 0.25rem; font-size: var(--fs-body); }
+.wb-card-plain { background: var(--surf-3); border-color: var(--surf-3); color: var(--ink); }
+.wb-icon-primary { color: var(--primary); display: inline-flex; }
+.wb-icon-accent { color: var(--accent-ink); display: inline-flex; }
+.wb-self-end { align-self: end; }
+.wb-sev { display: inline-flex; align-items: center; gap: 4px; }
+.wb-sev-dot { width: 12px; height: 12px; border-radius: 3px; }
+.wb-contents { display: contents; }
+/* /apps/tasks: the views are links (kole-react's are buttons) */
+a.demo-tasks-view, a.demo-tasks-tag { text-decoration: none; }
+
+/* finance: amounts as text (stats, descriptions) follow "hide amounts" like <x-kole::money> */
+.wb-fin-cur-off { display: none; }
+[data-kl-amounts-hidden] .wb-fin-cur { display: none; }
+[data-kl-amounts-hidden] .wb-fin-cur-off { display: inline; }
+
+/* wrapper that adds no box (e.g. a badge swapped by workbench.js) */
+.demo-contents {
+  display: contents;
+}

@@ -1,26 +1,27 @@
-{{-- Foto ou iniciais. Tamanho por classe (sem style inline): defina --av-size no CSS do app. --}}
+{{-- Photo or initials: <x-kole::avatar :name="$user->name" :photo="$user->photo_url" size="2.5rem" />. `tone`: light · dark. `format`: circle · square. --}}
 @props([
-    'foto' => null,
-    'nome' => null,
-    'iniciais' => null,
-    'tom' => 'claro',
-    'formato' => 'circulo',
+    'photo' => null,
+    'name' => null,
+    'initials' => null,
+    'tone' => 'light',
+    'format' => 'circle',
+    'size' => null,
 ])
 @php
-    $foto = \Celke\Kole\Url::imagem($foto);
-    if ($iniciais === null) {
-        $partes = preg_split('/\s+/u', trim((string) $nome), -1, PREG_SPLIT_NO_EMPTY) ?: [];
-        $iniciais = $partes
-            ? mb_strtoupper(mb_substr($partes[0], 0, 1).(count($partes) > 1 ? mb_substr(end($partes), 0, 1) : ''))
+    $photo = \Celke\Kole\Url::image($photo);
+    if ($initials === null) {
+        $parts = preg_split('/\s+/u', trim((string) $name), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        $initials = $parts
+            ? mb_strtoupper(mb_substr($parts[0], 0, 1).(count($parts) > 1 ? mb_substr(end($parts), 0, 1) : ''))
             : '';
     }
-    $tom = in_array($tom, ['claro', 'escuro'], true) ? $tom : 'claro';
-    $formato = in_array($formato, ['circulo', 'quadrado'], true) ? $formato : 'circulo';
+    $tone = in_array($tone, ['light', 'dark'], true) ? $tone : 'light';
+    $format = in_array($format, ['circle', 'square'], true) ? $format : 'circle';
 @endphp
-<span {{ $attributes->class(['lp-av', "lp-av--{$formato}", "lp-av--{$tom}"]) }} @if ($nome) title="{{ $nome }}" @endif>
-    @if ($foto)
-        <img src="{{ $foto }}" alt="" loading="lazy">
+<span {{ $attributes->class(['kl-avatar', "kl-avatar--{$format}", "kl-avatar--{$tone}"]) }} {!! \Celke\Kole\Css::attr(['--av-size' => $size]) !!} @if ($name) title="{{ $name }}" @endif>
+    @if ($photo)
+        <img src="{{ $photo }}" alt="" loading="lazy">
     @else
-        <span class="lp-av-ini" aria-hidden="true">{{ $iniciais }}</span>
+        <span class="kl-avatar-initials" aria-hidden="true">{{ $initials }}</span>
     @endif
 </span>

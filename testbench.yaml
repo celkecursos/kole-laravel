@@ -1,0 +1,37 @@
+# Workbench: the package's documentation site, the same as kole-react's demo.
+# Run `composer serve` and open http://127.0.0.1:8001 (see README → Development).
+laravel: '@testbench'
+
+providers:
+  - Celke\Kole\KoleServiceProvider
+  - Workbench\App\Providers\WorkbenchServiceProvider
+
+env:
+  - APP_NAME="Celke"
+  - APP_KEY=base64:a29sZS1sYXJhdmVsLXdvcmtiZW5jaC1kZXYta2V5MDA=
+  - APP_DEBUG=true
+  - APP_LOCALE=en
+
+workbench:
+  start: '/'
+  install: false
+  discovers:
+    web: true
+    api: false
+    commands: false
+    components: false
+    views: true
+  build: []
+  assets: []
+  # `testbench serve` links these folders into the skeleton's public/ while it runs: PHP's
+  # built-in server then sends them as plain files, without booting Laravel for each one (it
+  # answers one request at a time, so ~20 assets through routes took ~10 s per page). The
+  # routes in workbench/routes/web.php stay as the fallback. Media (video, subtitles) keep
+  # going through the route: the built-in server ignores Range, and the player needs it to seek.
+  sync:
+    - from: ./resources/css
+      to: public/kole/css
+    - from: ./resources/js
+      to: public/kole/js
+    - from: ./workbench/resources/assets/img
+      to: public/workbench-assets/img

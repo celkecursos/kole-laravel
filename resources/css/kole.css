@@ -1,15 +1,15 @@
 /* ============================================================
-   celke/kole-laravel — CSS do layout.
+   celke/kole-laravel — layout CSS.
 
-   kole-react/estilos.css  cópia do CSS do @celke/kole-react (a referência
-                           visual), na camada `@layer kole`. Não edite: é
-                           trocado por scripts/sincronizar-kole-react.mjs.
-   blade.css               regras só do Blade (estado pelo HTML do servidor,
-                           links no lugar de botões, select nativo), também
-                           na camada `kole`.
+   kole-react/styles.css   copy of the @celke/kole-react CSS (the visual
+                           reference), in the `@layer kole` layer. Don't edit:
+                           it's replaced by scripts/sync-kole-react.mjs.
+   blade.css               Blade-only rules (state from the server's HTML,
+                           links in place of buttons, native select), also
+                           in the `kole` layer.
 
-   No app, importe ESTE arquivo (veja o README). CSS do app fora de camada
-   sempre vence o kole: personalize redefinindo os tokens (--pri, --navy…).
+   In the app, import THIS file (see the README). App CSS outside a layer
+   always beats kole: customize by redefining the tokens (--primary, --navy…).
    ============================================================ */
-@import './kole-react/estilos.css';
+@import './kole-react/styles.css';
 @import './blade.css';

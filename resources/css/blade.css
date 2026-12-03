@@ -1,93 +1,235 @@
 /* ============================================================
-   Regras só do kole-laravel. No React o componente decide o que desenhar;
-   no Blade o servidor manda tudo e o estado (sidebar recolhida, tela
-   estreita, menu aberto) vira classe/atributo trocado pelo kole.js.
-   Sem `style` inline em lugar nenhum: funciona com CSP sem 'unsafe-inline'.
+   kole-laravel-only rules. In React the component decides what to draw;
+   in Blade the server sends everything and the state (collapsed sidebar,
+   narrow screen, open menu) becomes a class/attribute switched by kole.js.
+   No inline `style` anywhere: works with a CSP without 'unsafe-inline'.
    ============================================================ */
 @layer kole {
-  /* `hidden` sempre esconde, mesmo em classe que define `display` */
+  /* `hidden` always hides, even on a class that sets `display` */
   [hidden] {
     display: none !important;
   }
 
-  /* ---------- Estrutura: o que aparece conforme o tamanho da tela ---------- */
-  .lp-layout:not(.lp-vp-mobile) .lp-so-movel,
-  .lp-layout.lp-vp-mobile .lp-nao-movel {
+  /* ---------- App shell: what shows depending on the screen size ---------- */
+  .kl-layout:not(.kl-vp-mobile) .kl-mobile-only,
+  .kl-layout.kl-vp-mobile .kl-desktop-only {
     display: none !important;
   }
-  .lp-layout.lp-sidebar-expanded .lp-tb-system {
+  .kl-layout.kl-sidebar-expanded .kl-tb-system {
     display: none;
   }
-  .lp-layout:not(.lp-vp-narrow) .lp-sidebar-backdrop,
-  .lp-layout:not(.lp-sidebar-expanded) .lp-sidebar-backdrop {
-    display: none;
-  }
-
-  /* grupos do menu: sanfona com a sidebar aberta, painel lateral recolhida */
-  .lp-layout:not(.lp-sidebar-expanded) .lp-nav-filhos,
-  .lp-layout:not(.lp-sidebar-expanded) .lp-nav-group > .lp-nav-parent .lp-nav-ch--abaixo,
-  .lp-layout.lp-sidebar-expanded .lp-nav-group > .lp-nav-parent .lp-nav-ch--lado {
-    display: none;
-  }
-  .lp-nav-group:not(.lp-grupo-aberto) > .lp-nav-filhos,
-  .lp-nav-sub-grp:not(.lp-sub-open) > .lp-nav-sub-netos {
+  .kl-layout:not(.kl-vp-narrow) .kl-sidebar-backdrop,
+  .kl-layout:not(.kl-sidebar-expanded) .kl-sidebar-backdrop {
     display: none;
   }
 
-  /* ícone do tema: lua no claro, sol no escuro (o kole.js marca data-lp-escuro) */
-  html[data-lp-escuro] .lp-ic-tema-claro,
-  html:not([data-lp-escuro]) .lp-ic-tema-escuro {
+  /* menu groups: accordion with the sidebar open, side panel when collapsed */
+  .kl-layout:not(.kl-sidebar-expanded) .kl-nav-children,
+  .kl-layout:not(.kl-sidebar-expanded) .kl-nav-group > .kl-nav-parent .kl-nav-ch--below,
+  .kl-layout.kl-sidebar-expanded .kl-nav-group > .kl-nav-parent .kl-nav-ch--side {
+    display: none;
+  }
+  .kl-nav-group:not(.kl-group-open) > .kl-nav-children,
+  .kl-nav-sub-group:not(.kl-sub-open) > .kl-nav-sub-grandchildren {
     display: none;
   }
 
-  /* densidade marcada no menu */
-  .lp-tb-menu-item[aria-pressed='false'] .lp-tb-menu-check {
+  /* theme icon: moon on light, sun on dark (kole.js sets data-kl-dark) */
+  html[data-kl-dark] .kl-icon-theme-light,
+  html:not([data-kl-dark]) .kl-icon-theme-dark {
     display: none;
   }
 
-  /* avatar da topbar (o React passa o tamanho por style) */
-  .lp-avatar-topo {
+  /* density checked in the menu */
+  .kl-tb-menu-item[aria-pressed='false'] .kl-tb-menu-check {
+    display: none;
+  }
+
+  /* page blocks (header, table, cards…) stacked with the same 1rem gap kole-react pages use.
+     In React the page component wraps them; in Blade they go straight into <x-kole::app-shell>. */
+  .kl-content-inner {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  /* system version at the foot of the login screen (kole-react's LoginScreen has none) */
+  .kl-login-version {
+    margin: 0;
+    font-family: var(--kl-font-mono);
+  }
+
+  /* topbar avatar (React passes the size through style) */
+  .kl-user-avatar-top {
     --av-size: 1.875rem;
   }
 
-  /* ---------- links e formulários no lugar de <button> ---------- */
-  a.lp-btn,
-  a.lp-tb-menu-item,
-  a.lp-pag-bt,
-  a.lp-acao,
-  a.lp-form-menu-item {
+  /* ---------- links and forms in place of <button> ---------- */
+  a.kl-btn,
+  a.kl-tb-menu-item,
+  a.kl-pagination-btn,
+  a.kl-row-action,
+  a.kl-form-menu-item {
     text-decoration: none;
   }
-  a.lp-tbl-ordenar {
+  a.kl-table-sort {
     color: inherit;
     text-decoration: none;
   }
-  .lp-form-inline {
+  .kl-form-inline {
     display: contents;
   }
-  .lp-pag-bt.is-desabilitado {
+  .kl-pagination-btn.is-disabled {
     opacity: 0.45;
     pointer-events: none;
   }
 
-  /* ---------- select nativo com a moldura do CampoSelect ---------- */
-  .lp-sel-nativo {
+  /* ---------- native select with the SelectField frame ---------- */
+  .kl-native-select {
     appearance: none;
     cursor: pointer;
     background: transparent;
   }
-  .lp-sel-nativo:disabled {
+  .kl-native-select:disabled {
     cursor: not-allowed;
   }
-  .lp-sel .lp-sel-seta {
+  .kl-select .kl-select-arrow {
     pointer-events: none;
   }
 
-  /* ---------- grade do FormSecao sem style inline ---------- */
-  .lp-colunas-1 { --lp-colunas: 1; }
-  .lp-colunas-2 { --lp-colunas: 2; }
-  .lp-colunas-3 { --lp-colunas: 3; }
-  .lp-colunas-4 { --lp-colunas: 4; }
-  .lp-colunas-5 { --lp-colunas: 5; }
-  .lp-colunas-6 { --lp-colunas: 6; }
+  /* ---------- components beyond the app shell ---------- */
+  /* Skeleton before kole.js applies data-kl-vars (React always sets the height) */
+  .kl-skeleton {
+    min-height: 0.5rem;
+  }
+  .kl-skeleton:not([style]) {
+    height: 1rem;
+  }
+  /* Chip: the × is a link to the page without the filter */
+  a.kl-chip-remove {
+    color: inherit;
+    text-decoration: none;
+  }
+  /* Card: the header buttons carry both icons; the state picks one */
+  .kl-card-tool[aria-expanded='true'] .kl-card-tool-on,
+  .kl-card-tool[aria-expanded='false'] .kl-card-tool-off,
+  .kl-card-tool[aria-pressed='false'] .kl-card-tool-on,
+  .kl-card-tool[aria-pressed='true'] .kl-card-tool-off {
+    display: none;
+  }
+  /* full-screen card: the page behind doesn't scroll */
+  body.kl-no-scroll {
+    overflow: hidden;
+  }
+  /* a button with href is an <a>: the plain-link rule of the alert actions must not reach it */
+  .kl-alert-actions a.kl-btn {
+    font-size: var(--d-fs);
+    font-weight: 600;
+    color: var(--btn-tint);
+  }
+  .kl-alert-actions a.kl-btn--solid {
+    color: var(--btn-tint-solid);
+  }
+  .kl-alert-actions a.kl-btn:hover {
+    text-decoration: none;
+  }
+  /* ChatList: an item with href is an <a> (kole-react's is a button): no link underline */
+  a.kl-chat-list-open {
+    color: inherit;
+    text-decoration: none;
+  }
+  /* CardList: each card in the slot is a cell */
+  .kl-card-list--cells > * {
+    min-width: 0;
+  }
+  /* Money: the server sends the value and the mask; the eye (or `hidden`) switches them */
+  .kl-money:not(.is-hidden) .kl-money-mask,
+  .kl-money.is-hidden .kl-money-value {
+    display: none;
+  }
+  /* <x-kole::amounts> adds no box */
+  .kl-amounts {
+    display: contents;
+  }
+  [data-kl-amounts-toggle][aria-pressed='true'] .kl-amounts-eye,
+  [data-kl-amounts-toggle][aria-pressed='false'] .kl-amounts-eye-off {
+    display: none;
+  }
+  .kl-amounts-eye,
+  .kl-amounts-eye-off {
+    display: inline-flex;
+  }
+  /* CodeBlock: the copy label is two spans (idle/done) inside the button */
+  [data-kl-copy-idle],
+  [data-kl-copy-done] {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+  }
+  /* Rating: the stars are clickable with the hidden radios */
+  .kl-rating[data-kl-rating] .kl-rating-star {
+    cursor: pointer;
+  }
+
+  /* ---------- FormSection grid without inline style ---------- */
+  .kl-columns-1 { --kl-columns: 1; }
+  .kl-columns-2 { --kl-columns: 2; }
+  .kl-columns-3 { --kl-columns: 3; }
+  .kl-columns-4 { --kl-columns: 4; }
+  .kl-columns-5 { --kl-columns: 5; }
+  .kl-columns-6 { --kl-columns: 6; }
+
+  /* ---------- Accordion: every item prints the three indicators; the accordion's `icon` picks one ---------- */
+  .kl-accordion[data-kl-indicator="arrow"] [data-kl-ind="more"],
+  .kl-accordion[data-kl-indicator="more"] [data-kl-ind="arrow"],
+  .kl-accordion[data-kl-indicator="none"] [data-kl-ind] {
+    display: none;
+  }
+  .kl-accordion-item.is-open > .kl-accordion-head [data-kl-ind-closed],
+  .kl-accordion-item:not(.is-open) > .kl-accordion-head [data-kl-ind-open] {
+    display: none;
+  }
+
+  /* ---------- Links that look like buttons (pills, period shortcuts, task titles) ---------- */
+  a.kl-pill,
+  a.kl-period-shortcut,
+  a.kl-task-open,
+  a.kl-kanban-card-open,
+  a.kl-dropdown-item,
+  a.kl-cmd-palette-item {
+    text-decoration: none;
+  }
+
+  /* ---------- Heatmap: the cell color comes from its step (React sets it inline) ---------- */
+  .kl-chart-map-cell[data-step="1"], .kl-chart-map-colors [data-step="1"] { background: var(--chart-seq-1); }
+  .kl-chart-map-cell[data-step="2"], .kl-chart-map-colors [data-step="2"] { background: var(--chart-seq-2); }
+  .kl-chart-map-cell[data-step="3"], .kl-chart-map-colors [data-step="3"] { background: var(--chart-seq-3); }
+  .kl-chart-map-cell[data-step="4"], .kl-chart-map-colors [data-step="4"] { background: var(--chart-seq-4); }
+  .kl-chart-map-cell[data-step="5"], .kl-chart-map-colors [data-step="5"] { background: var(--chart-seq-5); }
+
+  /* ---------- ContextSwitcher: the square's color comes from data (React sets it inline) ---------- */
+  .kl-context-board[data-kl-vars] {
+    background: var(--kl-context-color);
+  }
+
+  /* ---------- Picklist: the list height comes from data (React sets it inline) ---------- */
+  .kl-picklist-list {
+    height: var(--kl-picklist-h, 15rem);
+  }
+
+  /* ---------- Photo: the blurred background is an <img> (React sets background-image inline) ---------- */
+  img.kl-photo-background {
+    width: calc(100% + 2rem);
+    height: calc(100% + 2rem);
+    max-width: none;
+    object-fit: cover;
+  }
+
+  /* ---------- VideoPlayer, LessonList, QaList: icons that kole.js swaps add no box ---------- */
+  .kl-video [data-kl-video-icon],
+  .kl-video [data-kl-video-check],
+  .kl-qa-link [data-kl-qa-icon],
+  .kl-lessons-toggle-form {
+    display: contents;
+  }
 }

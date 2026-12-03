@@ -42,8 +42,12 @@
     },
     "autoload-dev": {
         "psr-4": {
-            "Celke\\Kole\\Tests\\": "tests/"
-        }
+            "Celke\\Kole\\Tests\\": "tests/",
+            "Workbench\\App\\": "workbench/app/"
+        },
+        "files": [
+            "workbench/app/helpers.php"
+        ]
     },
     "extra": {
         "laravel": {
@@ -56,7 +60,11 @@
         }
     },
     "scripts": {
-        "test": "phpunit"
+        "test": "phpunit",
+        "serve": [
+            "Composer\\Config::disableProcessTimeout",
+            "@php vendor/bin/testbench serve --port=8001 --ansi"
+        ]
     },
     "config": {
         "sort-packages": true

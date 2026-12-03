@@ -3,44 +3,44 @@
 namespace Celke\Kole;
 
 /**
- * Filtro de URL para `href`/`src` que vêm de dados (menu, perfil, banco).
- * O Blade escapa o HTML, mas não impede `javascript:alert(1)` num href: este
- * filtro só deixa passar caminhos relativos, âncoras e os esquemas seguros.
+ * URL filter for an `href`/`src` that comes from data (menu, profile, database).
+ * Blade escapes the HTML, but doesn't stop `javascript:alert(1)` in an href: this
+ * filter only lets through relative paths, anchors and the safe schemes.
  */
 class Url
 {
-    private const ESQUEMAS_LINK = ['http', 'https', 'mailto', 'tel'];
+    private const LINK_SCHEMES = ['http', 'https', 'mailto', 'tel'];
 
-    private const ESQUEMAS_IMAGEM = ['http', 'https'];
+    private const IMAGE_SCHEMES = ['http', 'https'];
 
-    /** URL segura para link, ou `$padrao` (por padrão `#`) se recusada. */
-    public static function link(?string $url, string $padrao = '#'): string
+    /** Safe URL for a link, or `$fallback` (`#` by default) if refused. */
+    public static function link(?string $url, string $fallback = '#'): string
     {
-        return self::filtrar($url, self::ESQUEMAS_LINK) ?? $padrao;
+        return self::filter($url, self::LINK_SCHEMES) ?? $fallback;
     }
 
-    /** URL segura para imagem (`src`), ou `null` se recusada. */
-    public static function imagem(?string $url): ?string
+    /** Safe URL for an image (`src`), or `null` if refused. */
+    public static function image(?string $url): ?string
     {
-        return self::filtrar($url, self::ESQUEMAS_IMAGEM);
+        return self::filter($url, self::IMAGE_SCHEMES);
     }
 
-    /** O caminho da URL (sem domínio, query nem âncora), começando com `/`. */
-    public static function caminho(?string $url): ?string
+    /** The URL's path (no domain, query or anchor), starting with `/`. */
+    public static function path(?string $url): ?string
     {
         if ($url === null || $url === '' || str_starts_with($url, '#')) {
             return null;
         }
-        $caminho = parse_url($url, PHP_URL_PATH);
-        if (! is_string($caminho) || $caminho === '') {
+        $path = parse_url($url, PHP_URL_PATH);
+        if (! is_string($path) || $path === '') {
             return '/';
         }
 
-        return '/'.trim($caminho, '/');
+        return '/'.trim($path, '/');
     }
 
-    /** @param  list<string>  $esquemas */
-    private static function filtrar(?string $url, array $esquemas): ?string
+    /** @param  list<string>  $schemes */
+    private static function filter(?string $url, array $schemes): ?string
     {
         if ($url === null) {
             return null;
@@ -50,13 +50,19 @@ class Url
             return null;
         }
 
-        // o navegador ignora controles e espaços no esquema ("java\tscript:")
-        $compacta = preg_replace('/[\x00-\x20\x7F]+/', '', $url) ?? '';
-        if (preg_match('/^([a-z][a-z0-9+.\-]*):/i', $compacta, $m)) {
-            return in_array(strtolower($m[1]), $esquemas, true) ? $url : null;
+        // the browser ignores control characters and spaces in the scheme ("java\tscript:")
+        $compact = preg_replace('/[\x00-\x20\x7F]+/', '', $url) ?? '';
+        if (preg_match('/^([a-z][a-z0-9+.\-]*):/i', $compact, $m)) {
+            return in_array(strtolower($m[1]), $schemes, true) ? $url : null;
         }
 
-        // sem esquema: relativo (/x, x, ?q, #a) ou "//host" (mesmo esquema da página)
+        // no scheme: relative (/x, x, ?q, #a) or "//host" (same scheme as the page)
         return $url;
+    }
+
+    /** 0.x method names (`imagem`, `caminho`): same methods, until 2.0. */
+    public static function __callStatic(string $name, array $arguments): mixed
+    {
+        return static::{Legacy::method(static::class, $name)}(...$arguments);
     }
 }

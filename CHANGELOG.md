@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.2.0
+
+- Page loading: when the next page takes more than 200 ms, kole.js shows the
+  blocking `<x-kole::loading>` (spinning ring in the middle of the screen) until
+  it arrives. Same-origin links, forms, clickable rows and cards (`data-href`)
+  and calendar events. `data-kl-no-loading` turns it off on a link, form or
+  ancestor (use it on file downloads); `data-kl-loading-logo` on `<html>` shows
+  the logo; `Kole.pageLoading.start()` / `.done()` for the app's own JS. Light
+  backdrop that fades in (`--kl-page-loading-backdrop`), so the screen doesn't
+  blink dark between pages. See
+  README → Page loading.
+
 ## 1.1.0
 
 Components for course platforms and the CLMS solution in the workbench, as in

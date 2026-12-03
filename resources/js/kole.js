@@ -40,6 +40,7 @@ import { addMessage, setGenerating, startChatEvents, startChats, updateMessage }
 import { calendarApi, startCalendarEvents, startCalendars } from './calendar.js';
 import { formatVideoTime, startCourseEvents, startCourses } from './courses.js';
 import { msg } from './messages.js';
+import { pageLoading, startPageLoading } from './page-loading.js';
 
 const doc = document;
 const html = doc.documentElement;
@@ -986,6 +987,7 @@ function startAll() {
   startChatEvents();
   startCalendarEvents();
   startCourseEvents();
+  startPageLoading();
   start();
 }
 
@@ -997,6 +999,7 @@ const Kole = {
   chat: { add: addMessage, update: updateMessage, setGenerating },
   calendar: calendarApi,
   formatVideoTime,
+  pageLoading,
   toast: (options) => toasts.show(options),
   confirm: (options) => confirm.ask(options),
   openDialog: (id) => dialogs.open(id),

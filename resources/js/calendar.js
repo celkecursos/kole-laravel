@@ -14,6 +14,7 @@
    page that marks the mini calendar itself.
    Dates in the JSON: "YYYY-MM-DD" or "YYYY-MM-DDTHH:mm" (local time).
    ============================================================ */
+import { navigate } from './page-loading.js';
 
 const doc = document;
 const lang = () => doc.documentElement.lang || 'pt-BR';
@@ -495,7 +496,7 @@ function openEvent(cal, id) {
   const ev = findEvent(st, id);
   if (!ev) return;
   if (ev.href) {
-    location.href = ev.href;
+    navigate(ev.href);
     return;
   }
   emit(cal, 'kl-event-click', plain(ev));

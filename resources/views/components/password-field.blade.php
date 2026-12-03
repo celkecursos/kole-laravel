@@ -6,6 +6,11 @@
 
     `strength`: meter + validation by `policy` (sign-up / password change, not login):
     <x-kole::password-field name="password" strength :policy="['min' => 10, 'requireUppercase' => true, 'requireDigit' => true, 'requireSymbol' => true]" autocomplete="new-password" />
+    `requirements`: list of the `policy` rules under the field, each one lit as the person types
+    (also turns on validation by `policy`). `max` limits the length; `symbols` (e.g. '#%+:$@&') says
+    which symbols the server accepts and adds the "Latin alphabet only" item:
+    <x-kole::password-field name="password" requirements :policy="['min' => 8, 'max' => 50, 'requireLowercase' => true,
+        'requireUppercase' => true, 'requireDigit' => true, 'requireSymbol' => true, 'symbols' => '#%+:$@&']" autocomplete="new-password" />
     `match`: id of the field this one must equal (confirmation); `matchMessage` overrides the text.
 --}}
 @props([
@@ -17,6 +22,7 @@
     'required' => false,
     'revealable' => true,
     'strength' => false,
+    'requirements' => false,
     'policy' => ['min' => 8],
     'match' => null,
     'matchMessage' => null,
@@ -27,6 +33,26 @@
     $messageId = $id.'-msg';
     $error ??= \Celke\Kole\Field::error($name, $bag);
     $disabled = (bool) $attributes->get('disabled');
+    $policy = (array) $policy + ['min' => 8];
+    $reqs = [];
+    if ($requirements) {
+        $reqs['length'] = ! empty($policy['max'])
+            ? __('kole::messages.password.reqLength', ['min' => $policy['min'], 'max' => $policy['max']])
+            : __('kole::messages.password.reqMin', ['min' => $policy['min']]);
+        foreach (['lowercase' => 'requireLowercase', 'uppercase' => 'requireUppercase', 'digit' => 'requireDigit'] as $key => $rule) {
+            if (! empty($policy[$rule])) {
+                $reqs[$key] = __('kole::messages.password.req'.ucfirst($key));
+            }
+        }
+        if (! empty($policy['requireSymbol'])) {
+            $reqs['symbol'] = ! empty($policy['symbols'])
+                ? __('kole::messages.password.reqSymbolOf', ['symbols' => $policy['symbols']])
+                : __('kole::messages.password.reqSymbol');
+        }
+        if (! empty($policy['symbols'])) {
+            $reqs['latin'] = __('kole::messages.password.reqLatin');
+        }
+    }
     $input = $attributes->except(['class'])->class(['kl-input', 'kl-input--bare'])->merge([
         'id' => $id,
         'type' => 'password',
@@ -37,7 +63,7 @@
         'aria-invalid' => $error ? 'true' : null,
         'aria-describedby' => ($error || $tooltip) ? $messageId : null,
         'data-kl-capslock' => true,
-        'data-kl-policy' => $strength ? json_encode((array) $policy + ['min' => 8]) : null,
+        'data-kl-policy' => $strength || $requirements ? json_encode($policy) : null,
         'data-kl-match' => $match,
         'data-kl-match-message' => $match ? ($matchMessage ?? __('kole::blade.password.mismatch')) : null,
     ]);
@@ -57,6 +83,15 @@
             <span class="kl-field-msg kl-field-msg--warning" data-kl-caps-warning hidden>{!! \Celke\Kole\Icons::svg('triangle-alert') !!}<span>{{ __('kole::messages.password.capsLock') }}</span></span>
         </x-slot:after>
     </x-kole::field>
+    @if ($requirements)
+        <ul class="kl-password-reqs" aria-label="{{ __('kole::messages.password.requirements') }}" data-kl-reqs="{{ $id }}">
+            @foreach ($reqs as $key => $text)
+                <li class="kl-password-req" data-kl-req="{{ $key }}">
+                    <span class="kl-password-req-dot" aria-hidden="true"></span>{{ $text }}<span class="kl-sr" data-kl-req-state> ({{ __('kole::messages.password.unmet') }})</span>
+                </li>
+            @endforeach
+        </ul>
+    @endif
     @if ($strength)
         <div class="kl-password-strength" data-level="empty" aria-live="polite" data-kl-strength="{{ $id }}">
             <div class="kl-password-bars" aria-hidden="true">

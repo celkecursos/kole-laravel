@@ -12,6 +12,8 @@
     is what the form sends). `withSearch`: typing filters the options (the matching part is
     underlined); `with-search="panel"`: the field stays closed and a search box opens at the top of
     the list (long lists of codes and descriptions). `clearButton`: × to clear.
+    `required` + `data-kl-required-message="Escolha a máquina"`: the text shown when the form is
+    sent empty (default: "Campo obrigatório").
     `native`: keeps the browser's own select.
 --}}
 @props([

@@ -92,7 +92,7 @@ class TranslateSamples
             $patterns[$lang] = $keys ? '/(?<![\p{L}\p{N}])('.implode('|', array_map(fn ($k) => preg_quote((string) $k, '/'), $keys)).')(?![\p{L}\p{N}])/u' : null;
         }
         $pattern = $patterns[$lang];
-        if (! $pattern) {
+        if (! $pattern || self::isDemoText($text, $lang)) {
             return $text;
         }
         $changed = false;
@@ -112,6 +112,27 @@ class TranslateSamples
         $leftover = (string) preg_replace('/[A-ZÀ-Ý][\p{L}]*(\s+[A-ZÀ-Ý][\p{L}]*)*/u', ' ', $leftover);
 
         return preg_match('/(^|[^\p{L}])(de|da|do|das|dos|em|no|na|nos|nas|para|pra|com|sem|por|pelo|pela|que|não|um|uma|os|as|ao|aos|à|às|e|ou|se|mais|seu|sua)(?=$|[^\p{L}])|[ãõçáéíóúâêôà]/iu', $leftover) ? $text : $out;
+    }
+
+    /**
+     * A text of the demo's dictionary in this language (t() already translated it): no word of it is
+     * swapped ("Publicar el proyecto en un servidor" would become "…en un empleado").
+     */
+    private static function isDemoText(string $text, string $lang): bool
+    {
+        static $known = [];
+        if (! array_key_exists($lang, $known)) {
+            $texts = require dirname(__DIR__, 2).'/config/demo-texts.php';
+            $known[$lang] = [];
+            $list = $texts[\Celke\Kole\Language::LOCALES[$lang] ?? $lang] ?? [];
+            array_walk_recursive($list, function ($v) use (&$known, $lang) {
+                if (is_string($v)) {
+                    $known[$lang][$v] = true;
+                }
+            });
+        }
+
+        return isset($known[$lang][$text]);
     }
 
     /** The strings inside a chart's JSON config (series, categories, labels), translated like the text. */

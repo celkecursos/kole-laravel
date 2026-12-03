@@ -46,6 +46,7 @@ class Messages
         'message' => 'kole::messages.message',
         'join' => 'kole::blade.join',
         'download' => 'kole::blade.viewer.download',
+        'videoPlayer' => 'kole::messages.videoPlayer',
     ];
 
     /** @return array<string, string|array> */

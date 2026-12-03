@@ -19,6 +19,21 @@ class DemoSite
         ]);
     }
 
+    /** Sample courses (kole-react demo/pages/site/SiteCourses.tsx COURSES): n, category, level, hours, lessons, popular. */
+    public const COURSES = [
+        ['n' => 1, 'category' => 'backend', 'level' => 'beginner', 'hours' => 4, 'lessons' => 22, 'popular' => true],
+        ['n' => 2, 'category' => 'frontend', 'level' => 'intermediate', 'hours' => 32, 'lessons' => 96, 'popular' => true],
+        ['n' => 3, 'category' => 'backend', 'level' => 'beginner', 'hours' => 24, 'lessons' => 70, 'popular' => true],
+        ['n' => 4, 'category' => 'database', 'level' => 'beginner', 'hours' => 18, 'lessons' => 54, 'popular' => false],
+        ['n' => 5, 'category' => 'frontend', 'level' => 'beginner', 'hours' => 20, 'lessons' => 62, 'popular' => false],
+        ['n' => 6, 'category' => 'backend', 'level' => 'intermediate', 'hours' => 28, 'lessons' => 80, 'popular' => false],
+        ['n' => 7, 'category' => 'frontend', 'level' => 'beginner', 'hours' => 22, 'lessons' => 66, 'popular' => false],
+        ['n' => 8, 'category' => 'database', 'level' => 'advanced', 'hours' => 16, 'lessons' => 44, 'popular' => false],
+    ];
+
+    /** Modules of the sample course: the minutes of each lesson. */
+    public const MODULES = [[6, 8, 12, 9], [10, 14, 11, 16, 9], [12, 15, 18, 10, 14, 11], [13, 17, 12, 15], [9, 12, 10]];
+
     /** An HTML element whose parts are escaped text or HtmlString: tag('p', 'a', link('/x', 'b')). */
     public static function tag(string $tag, mixed ...$parts): \Illuminate\Support\HtmlString
     {

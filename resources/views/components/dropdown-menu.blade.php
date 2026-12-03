@@ -93,7 +93,7 @@
             @php
                 $item = \Celke\Kole\Legacy::keys($item);
                 $type = $item['type'] ?? 'item';
-                $extra = new \Illuminate\View\ComponentAttributeBag($item['attributes'] ?? []);
+                $extra = \Celke\Kole\Attributes::bag((array) ($item['attributes'] ?? []));
             @endphp
             @if ($type === 'divider')
                 <div role="separator" class="kl-dropdown-ln"></div>

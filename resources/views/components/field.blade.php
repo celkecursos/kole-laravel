@@ -27,12 +27,8 @@
         @if ($inline)
             <label class="kl-field-label-inline" @if ($for) for="{{ $for }}" @endif>{{ $label }}@if ($required)<span class="kl-field-required" aria-hidden="true">*</span>@endif:</label>
         @else
-            <label class="kl-field-label" @if ($for) for="{{ $for }}" @endif>
-                <span class="kl-field-label-text">{{ $label }}</span>
-                @if ($required)
-                    <span class="kl-field-required" aria-hidden="true">*</span>
-                @endif
-            </label>
+            {{-- no whitespace between the text and the asterisk (it would become a space, React has none) --}}
+            <label class="kl-field-label" @if ($for) for="{{ $for }}" @endif><span class="kl-field-label-text">{{ $label }}</span>@if ($required)<span class="kl-field-required" aria-hidden="true">*</span>@endif</label>
         @endif
     @endif
 

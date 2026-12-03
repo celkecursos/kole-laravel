@@ -3,7 +3,8 @@
 /*
 | The workbench menu: the same catalog as kole-react's demo (demo/docs/nav.ts and
 | demo/nav.ts), extracted by a script. A component or page shows in the menu only when
-| its view exists in workbench/resources/views (see Workbench\App\Docs\Catalog).
+| its view exists in workbench/resources/views (see Workbench\App\Docs\Catalog);
+| `route_only`: the page has its own route in routes/web.php (no view in pages/).
 */
 return [
     'guides' => [
@@ -34,6 +35,7 @@ return [
             ['key' => 'menu.docs.items.choiceGroup', 'label' => 'Escolha', 'slug' => 'choice-group', 'desc' => 'Segmentado ou rádio'],
             ['key' => 'menu.docs.items.file', 'label' => 'Anexos e fotos', 'slug' => 'file', 'desc' => 'Upload, visualizador e foto'],
             ['key' => 'menu.docs.items.picklist', 'label' => 'Picklist', 'slug' => 'picklist', 'desc' => 'Mover itens entre duas listas'],
+            ['key' => 'menu.docs.items.permissionMatrix', 'label' => 'Matriz de permissões', 'slug' => 'permission-matrix', 'desc' => 'Papéis × permissões'],
             ['key' => 'menu.docs.items.rating', 'label' => 'Avaliação', 'slug' => 'rating', 'desc' => 'Estrelas ou corações'],
             ['key' => 'menu.docs.items.filterBar', 'label' => 'Filtros', 'slug' => 'filter-bar', 'desc' => 'Barra de filtros de listagem'],
         ]],
@@ -42,8 +44,11 @@ return [
             ['key' => 'menu.docs.items.cardList', 'label' => 'Lista de cards', 'slug' => 'card-list', 'desc' => 'Listagem em grade de cards'],
             ['key' => 'menu.docs.items.pagination', 'label' => 'Paginação', 'slug' => 'pagination', 'desc' => 'Páginas e itens por página'],
             ['key' => 'menu.docs.items.list', 'label' => 'Lista', 'slug' => 'list', 'desc' => 'Itens com ícone, marcação e links'],
+            ['key' => 'menu.docs.items.qaList', 'label' => 'Perguntas e respostas', 'slug' => 'qa-list', 'desc' => 'Dúvidas de uma aula ou fórum'],
+            ['key' => 'menu.docs.items.lessonList', 'label' => 'Lista de aulas', 'slug' => 'lesson-list', 'desc' => 'Módulos e aulas de um curso'],
             ['key' => 'menu.docs.items.details', 'label' => 'Detalhes', 'slug' => 'details', 'desc' => 'Pares rótulo e valor'],
             ['key' => 'menu.docs.items.stat', 'label' => 'Indicador', 'slug' => 'stat', 'desc' => 'Número de painel com variação'],
+            ['key' => 'menu.docs.items.courseCard', 'label' => 'Card de curso', 'slug' => 'course-card', 'desc' => 'Curso com capa e progresso'],
             ['key' => 'menu.docs.items.charts', 'label' => 'Gráficos', 'slug' => 'charts', 'desc' => 'Linha, barras, rosca, dispersão e mapa de calor'],
             ['key' => 'menu.docs.items.money', 'label' => 'Valor e dinheiro', 'slug' => 'money', 'desc' => 'Moeda com sinal, cor e ocultar valores'],
             ['key' => 'menu.docs.items.periodNavigator', 'label' => 'Navegador de período', 'slug' => 'period-navigator', 'desc' => 'Mês a mês, atalhos e intervalo'],
@@ -81,6 +86,7 @@ return [
             ['key' => 'menu.docs.items.card', 'label' => 'Card', 'slug' => 'card', 'desc' => 'Caixa de conteúdo'],
             ['key' => 'menu.docs.items.image', 'label' => 'Imagem e figura', 'slug' => 'image', 'desc' => 'Imagem responsiva com legenda'],
             ['key' => 'menu.docs.items.carousel', 'label' => 'Carrossel', 'slug' => 'carousel', 'desc' => 'Slides com imagens'],
+            ['key' => 'menu.docs.items.videoPlayer', 'label' => 'Player de vídeo', 'slug' => 'video-player', 'desc' => 'Aulas com velocidade e legendas'],
             ['key' => 'menu.docs.items.dragBoard', 'label' => 'Quadro arrastável', 'slug' => 'drag-board', 'desc' => 'Colunas e itens que se arrastam'],
             ['key' => 'menu.docs.items.kanban', 'label' => 'Kanban', 'slug' => 'kanban', 'desc' => 'Quadro com colunas, cartões e limites'],
             ['key' => 'menu.docs.items.taskList', 'label' => 'Lista de tarefas', 'slug' => 'task-list', 'desc' => 'Concluir, prazo, prioridade e reordenar'],
@@ -101,7 +107,6 @@ return [
             ['key' => 'menu.items.newOrder', 'label' => 'Novo pedido', 'icon' => 'circle-plus', 'route' => '/orders/new'],
         ]],
         ['id' => 'tablesForm', 'key' => 'menu.sections.tablesForm', 'label' => 'Tabelas / Form', 'items' => [
-            // same tree as kole-react's demo/nav.ts: Tables > (Categories, Payment methods, Locations > States, Cities)
             ['key' => 'menu.items.tables', 'label' => 'Tabelas', 'icon' => 'table', 'children' => [
                 ['key' => 'menu.items.categories', 'label' => 'Categorias', 'icon' => 'tags', 'route' => '/tables/categories'],
                 ['key' => 'menu.items.paymentMethods', 'label' => 'Formas de pagamento', 'icon' => 'credit-card', 'route' => '/tables/payments'],
@@ -148,7 +153,6 @@ return [
         ['id' => 'apps', 'key' => 'menu.sections.apps', 'label' => 'Aplicativos', 'items' => [
             ['key' => 'menu.items.kanban', 'label' => 'Kanban', 'icon' => 'square-kanban', 'children' => [
                 ['key' => 'menu.items.boards', 'label' => 'Quadros', 'route' => '/apps/kanban'],
-                // a board has its own route (routes/web.php), not a view in pages/
                 ['key' => 'menu.items.siteLaunchBoard', 'label' => 'Quadro: Lançamento do site', 'route' => '/apps/kanban/site-launch', 'route_only' => true],
                 ['key' => 'menu.items.salesBoard', 'label' => 'Quadro: Funil de vendas', 'route' => '/apps/kanban/sales', 'route_only' => true],
             ]],
@@ -165,28 +169,85 @@ return [
                 ['key' => 'menu.items.finCashFlow', 'label' => 'Fluxo de caixa', 'route' => '/solutions/finance/cash-flow'],
                 ['key' => 'menu.items.finReports', 'label' => 'Relatórios e DRE', 'route' => '/solutions/finance/reports'],
             ]],
+            ['key' => 'menu.items.clms', 'label' => 'CLMS', 'icon' => 'play', 'children' => [
+                ['key' => 'menu.items.clmsStudent', 'label' => 'Área do aluno', 'children' => [
+                    ['key' => 'menu.items.clmsMyCourses', 'label' => 'Meus cursos', 'route' => '/solutions/clms/student'],
+                    ['key' => 'menu.items.clmsCourse', 'label' => 'Aulas do curso', 'route' => '/solutions/clms/student/course'],
+                    ['key' => 'menu.items.clmsLesson', 'label' => 'Aula', 'route' => '/solutions/clms/student/lesson'],
+                    ['key' => 'menu.items.clmsForum', 'label' => 'Fórum da turma', 'route' => '/solutions/clms/student/forum'],
+                    ['key' => 'menu.items.clmsTopic', 'label' => 'Tópico', 'route' => '/solutions/clms/student/forum/topic'],
+                    ['key' => 'menu.items.clmsNewQuestion', 'label' => 'Nova pergunta', 'route' => '/solutions/clms/student/forum/new'],
+                    ['key' => 'menu.items.clmsCertificates', 'label' => 'Certificados', 'route' => '/solutions/clms/student/certificates'],
+                    ['key' => 'menu.items.clmsCertificateData', 'label' => 'Dados do certificado', 'route' => '/solutions/clms/student/certificate-data'],
+                    ['key' => 'menu.items.clmsTerms', 'label' => 'Aceite de termos', 'route' => '/solutions/clms/student/terms'],
+                    ['key' => 'menu.items.clmsProfile', 'label' => 'Perfil', 'route' => '/solutions/clms/student/profile'],
+                ]],
+                ['key' => 'menu.items.clmsAdmin', 'label' => 'Administrativo', 'children' => [
+                    ['key' => 'menu.items.clmsDashboard', 'label' => 'Dashboard', 'route' => '/solutions/clms/admin'],
+                    ['key' => 'menu.items.clmsUsers', 'label' => 'Usuários', 'route' => '/solutions/clms/admin/users'],
+                    ['key' => 'menu.items.clmsUser', 'label' => 'Detalhe do usuário', 'route' => '/solutions/clms/admin/users/show'],
+                    ['key' => 'menu.items.clmsNewUser', 'label' => 'Novo usuário', 'route' => '/solutions/clms/admin/users/new'],
+                    ['key' => 'menu.items.clmsRoles', 'label' => 'Papéis', 'route' => '/solutions/clms/admin/roles'],
+                    ['key' => 'menu.items.clmsPermissions', 'label' => 'Permissões', 'route' => '/solutions/clms/admin/permissions'],
+                    ['key' => 'menu.items.clmsAdminCourse', 'label' => 'Curso e módulos', 'route' => '/solutions/clms/admin/course'],
+                ]],
+                ['key' => 'menu.items.clmsEmail', 'label' => 'E-mail', 'children' => [
+                    ['key' => 'menu.items.clmsMachines', 'label' => 'Máquinas', 'route' => '/solutions/clms/email'],
+                    ['key' => 'menu.items.clmsSequence', 'label' => 'Sequência', 'route' => '/solutions/clms/email/sequence'],
+                    ['key' => 'menu.items.clmsContacts', 'label' => 'Contatos', 'route' => '/solutions/clms/email/contacts'],
+                    ['key' => 'menu.items.clmsTags', 'label' => 'Tags', 'route' => '/solutions/clms/email/tags'],
+                    ['key' => 'menu.items.clmsActions', 'label' => 'Ações automatizadas', 'route' => '/solutions/clms/email/actions'],
+                    ['key' => 'menu.items.clmsServers', 'label' => 'Servidores', 'route' => '/solutions/clms/email/servers'],
+                ]],
+                ['key' => 'menu.items.clmsImport', 'label' => 'Importação', 'route' => '/solutions/clms/import'],
+                ['key' => 'menu.items.clmsVideos', 'label' => 'Vídeos', 'children' => [
+                    ['key' => 'menu.items.clmsAnalysis', 'label' => 'Análise', 'route' => '/solutions/clms/videos'],
+                    ['key' => 'menu.items.clmsVimeo', 'label' => 'Download do Vimeo', 'route' => '/solutions/clms/videos/vimeo'],
+                    ['key' => 'menu.items.clmsS3', 'label' => 'Upload para o S3', 'route' => '/solutions/clms/videos/s3'],
+                ]],
+            ]],
         ]],
         ['id' => 'site', 'key' => 'menu.sections.site', 'label' => 'Site', 'items' => [
-            ['key' => 'menu.items.siteHome', 'label' => 'Home do site', 'icon' => 'app-window', 'route' => '/site'],
-            ['key' => 'menu.items.siteHomeLight', 'label' => 'Home com faixa clara', 'icon' => 'sun', 'route' => '/site/home-light'],
-            ['key' => 'menu.items.siteAbout', 'label' => 'Sobre', 'icon' => 'users', 'route' => '/site/about'],
-            ['key' => 'menu.items.siteServices', 'label' => 'Serviços e planos', 'icon' => 'package', 'route' => '/site/services'],
-            ['key' => 'menu.items.siteBlog', 'label' => 'Blog', 'icon' => 'file-text', 'route' => '/site/blog'],
-            ['key' => 'menu.items.sitePost', 'label' => 'Post', 'icon' => 'file-pen', 'route' => '/site/blog/post'],
-            ['key' => 'menu.items.sitePostSidebar', 'label' => 'Post com coluna lateral', 'icon' => 'panel-right', 'route' => '/site/blog/post-sidebar'],
-            ['key' => 'menu.items.siteContact', 'label' => 'Contato', 'icon' => 'mail', 'route' => '/site/contact'],
-            ['key' => 'menu.items.siteTerms', 'label' => 'Termos de uso', 'icon' => 'file-text', 'route' => '/site/terms'],
-            ['key' => 'menu.items.sitePrivacy', 'label' => 'Política de Privacidade', 'icon' => 'shield', 'route' => '/site/privacy'],
-            ['key' => 'menu.items.siteCookies', 'label' => 'Política de Cookies', 'icon' => 'file-text', 'route' => '/site/cookies'],
-        ]],
-        ['id' => 'error', 'key' => 'menu.sections.error', 'label' => 'Error', 'items' => [
-
+            ['key' => 'menu.items.siteGroupTemplate', 'label' => 'Site modelo', 'icon' => 'app-window', 'children' => [
+                ['key' => 'menu.items.siteHome', 'label' => 'Home do site', 'route' => '/site'],
+                ['key' => 'menu.items.siteHomeLight', 'label' => 'Home com faixa clara', 'route' => '/site/home-light'],
+                ['key' => 'menu.items.siteAbout', 'label' => 'Sobre', 'route' => '/site/about'],
+                ['key' => 'menu.items.siteServices', 'label' => 'Serviços e planos', 'route' => '/site/services'],
+                ['key' => 'menu.items.siteContact', 'label' => 'Contato', 'route' => '/site/contact'],
+            ]],
+            ['key' => 'menu.items.siteGroupBlog', 'label' => 'Blog', 'icon' => 'file-text', 'children' => [
+                ['key' => 'menu.items.siteBlog', 'label' => 'Blog', 'route' => '/site/blog'],
+                ['key' => 'menu.items.sitePost', 'label' => 'Post', 'route' => '/site/blog/post'],
+                ['key' => 'menu.items.sitePostSidebar', 'label' => 'Post com coluna lateral', 'route' => '/site/blog/post-sidebar'],
+            ]],
+            ['key' => 'menu.items.siteGroupCourses', 'label' => 'Cursos', 'icon' => 'play', 'children' => [
+                ['key' => 'menu.items.siteCourses', 'label' => 'Cursos', 'route' => '/site/courses'],
+                ['key' => 'menu.items.siteCourse', 'label' => 'Curso', 'route' => '/site/courses/course'],
+                ['key' => 'menu.items.siteCourseHtml', 'label' => 'Curso em HTML', 'route' => '/site/courses/course-html'],
+                ['key' => 'menu.items.siteCourseHtmlNoTimer', 'label' => 'Curso em HTML (sem contador)', 'route' => '/site/courses/course-html-2'],
+                ['key' => 'menu.items.siteFreeMaterial', 'label' => 'Material gratuito', 'route' => '/site/free-material'],
+            ]],
+            ['key' => 'menu.items.siteGroupLegal', 'label' => 'Legais', 'icon' => 'shield', 'children' => [
+                ['key' => 'menu.items.siteTerms', 'label' => 'Termos de uso', 'route' => '/site/terms'],
+                ['key' => 'menu.items.sitePrivacy', 'label' => 'Política de Privacidade', 'route' => '/site/privacy'],
+                ['key' => 'menu.items.siteCookies', 'label' => 'Política de Cookies', 'route' => '/site/cookies'],
+            ]],
+            ['key' => 'menu.items.siteGroupLogin', 'label' => 'Login', 'icon' => 'log-in', 'children' => [
+                ['key' => 'menu.items.loginContent', 'label' => 'Login com conteúdo', 'route' => '/login'],
+                ['key' => 'menu.items.loginForm', 'label' => 'Login só formulário', 'route' => '/login/simple'],
+                ['key' => 'menu.items.signUp', 'label' => 'Cadastro', 'route' => '/login/register', 'route_only' => true],
+                ['key' => 'menu.items.forgotPassword', 'label' => 'Esqueci a senha', 'route' => '/login/forgot-password', 'route_only' => true],
+                ['key' => 'menu.items.resetPassword', 'label' => 'Redefinir senha', 'route' => '/login/reset-password', 'route_only' => true],
+            ]],
+            ['key' => 'menu.items.siteGroupError', 'label' => 'Error', 'icon' => 'triangle-alert', 'children' => [
+                ['key' => 'menu.items.error401', 'label' => 'Erro 401', 'route' => '/error/401'],
+                ['key' => 'menu.items.error404', 'label' => 'Erro 404', 'route' => '/error/404'],
+                ['key' => 'menu.items.error500', 'label' => 'Erro 500', 'route' => '/error/500'],
+            ]],
         ]],
         ['id' => 'designSystem', 'key' => 'menu.sections.designSystem', 'label' => 'Design System', 'items' => [
             ['key' => 'menu.items.fields', 'label' => 'Campos e arquivos', 'icon' => 'pencil', 'route' => '/fields'],
             ['key' => 'menu.items.utilities', 'label' => 'Utilitários', 'icon' => 'code', 'route' => '/utilities'],
-            ['key' => 'menu.items.loginContent', 'label' => 'Login com conteúdo', 'icon' => 'log-in', 'route' => '/login'],
-            ['key' => 'menu.items.loginForm', 'label' => 'Login só formulário', 'icon' => 'lock', 'route' => '/login/simple'],
         ]],
     ],
 ];

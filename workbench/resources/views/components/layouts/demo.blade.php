@@ -15,6 +15,7 @@
         <link rel="stylesheet" href="/workbench-assets/docs.css">
         <link rel="stylesheet" href="/workbench-assets/apps.css">
         <link rel="stylesheet" href="/workbench-assets/finance.css">
+        <link rel="stylesheet" href="/workbench-assets/clms.css">
         <link rel="stylesheet" href="/workbench-assets/workbench.css">
         <script type="module" src="/kole/js/kole.js"></script>
         <script type="module" src="/workbench-assets/workbench.js"></script>

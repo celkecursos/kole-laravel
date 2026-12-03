@@ -38,6 +38,7 @@ import { startKanbanEvents, startKanbans } from './kanban.js';
 import { startChartEvents, startCharts } from './charts.js';
 import { addMessage, setGenerating, startChatEvents, startChats, updateMessage } from './chat.js';
 import { calendarApi, startCalendarEvents, startCalendars } from './calendar.js';
+import { formatVideoTime, startCourseEvents, startCourses } from './courses.js';
 import { msg } from './messages.js';
 
 const doc = document;
@@ -252,7 +253,20 @@ const appShell = {
     this.narrow.addEventListener('change', sync);
     this.mobile.addEventListener('change', sync);
     // the current page's group already comes open from the server (and the person can still close it)
-    this.layouts().forEach((l) => this.measure(l, true));
+    this.layouts().forEach((l) => {
+      this.measure(l, true);
+      this.watchFooter(l);
+    });
+  },
+
+  // the footer's height in --footer-h (same as kole-react's AppShell): full-height pages (form,
+  // page tabs) leave room for it, otherwise the content scrolls by the footer's height
+  watchFooter(layout) {
+    const footer = layout.querySelector('.kl-main > .kl-footer');
+    if (!footer || typeof ResizeObserver === 'undefined') return;
+    const paint = () => footer.parentElement.style.setProperty('--footer-h', `${footer.offsetHeight}px`);
+    paint();
+    new ResizeObserver(paint).observe(footer);
   },
 
   measure(layout, initial = false) {
@@ -947,6 +961,7 @@ function start(root = doc) {
   startCharts(root);
   startChats(root);
   startCalendars(root);
+  startCourses(root);
   root.querySelectorAll('.kl-toast[data-kl-duration]').forEach((t) => toasts.schedule(t));
   root.querySelectorAll('textarea[data-kl-counter]').forEach(countTextarea);
   root.querySelectorAll('.kl-overlay[data-kl-opened]').forEach((m) => {
@@ -970,6 +985,7 @@ function startAll() {
   startChartEvents();
   startChatEvents();
   startCalendarEvents();
+  startCourseEvents();
   start();
 }
 
@@ -980,6 +996,7 @@ const Kole = {
   start,
   chat: { add: addMessage, update: updateMessage, setGenerating },
   calendar: calendarApi,
+  formatVideoTime,
   toast: (options) => toasts.show(options),
   confirm: (options) => confirm.ask(options),
   openDialog: (id) => dialogs.open(id),

@@ -232,6 +232,15 @@ return [
                 ['id' => 'context-switcher/Basic', 'title' => 'Pessoal e empresas', 'section' => 'personalCompanies'],
             ],
         ],
+        'course-card' => [
+            'title' => 'Card de curso',
+            'summary' => 'Curso com capa e progresso',
+            'icon' => 'play',
+            'key' => 'courseCard',
+            'examples' => [
+                ['id' => 'course-card/Basic', 'title' => 'Não iniciado, em andamento, concluído e indisponível', 'section' => 'states'],
+            ],
+        ],
         'details' => [
             'title' => 'Detalhes',
             'summary' => 'Par rótulo e valor para telas de visualização: resumo de pedido, perfil, diálogo de detalhes.',
@@ -357,6 +366,15 @@ return [
                 ['id' => 'language/Picker', 'title' => 'Trocar o idioma (a página inteira muda, sem recarregar)', 'section' => 'changeLanguageWholePage'],
             ],
         ],
+        'lesson-list' => [
+            'title' => 'Lista de aulas',
+            'summary' => 'Módulos e aulas de um curso',
+            'icon' => 'list',
+            'key' => 'lessonList',
+            'examples' => [
+                ['id' => 'lesson-list/Basic', 'title' => 'Aula atual, assistidas e marcar como assistida', 'section' => 'basic'],
+            ],
+        ],
         'license-plate' => [
             'title' => 'Placa',
             'summary' => 'Placa de veículo no padrão Mercosul, para cadastros de frota, entregas e estacionamento.',
@@ -428,6 +446,7 @@ return [
             'key' => 'passwordField',
             'examples' => [
                 ['id' => 'password-field/Basic', 'title' => 'Login e troca de senha', 'section' => 'loginPasswordChange'],
+                ['id' => 'password-field/Requirements', 'title' => 'Lista de requisitos', 'section' => 'requirements'],
             ],
         ],
         'period-navigator' => [
@@ -437,6 +456,15 @@ return [
             'key' => 'periodNavigator',
             'examples' => [
                 ['id' => 'period-navigator/Basic', 'title' => 'Mês a mês, atalhos e intervalo', 'section' => 'monthMonthShortcutsRange'],
+            ],
+        ],
+        'permission-matrix' => [
+            'title' => 'Matriz de permissões',
+            'summary' => 'Papéis × permissões',
+            'icon' => 'shield-check',
+            'key' => 'permissionMatrix',
+            'examples' => [
+                ['id' => 'permission-matrix/Basic', 'title' => 'Quatro papéis e três recursos', 'section' => 'basic'],
             ],
         ],
         'picklist' => [
@@ -465,6 +493,7 @@ return [
             'examples' => [
                 ['id' => 'preset-fields/Documents', 'title' => 'Documentos e contato', 'section' => 'documentsContact'],
                 ['id' => 'preset-fields/Numbers', 'title' => 'Moeda, número e datas', 'section' => 'currencyNumberDates'],
+                ['id' => 'preset-fields/Dates', 'title' => 'Datas: ISO, americano e brasileiro', 'section' => 'dates'],
                 ['id' => 'preset-fields/Vehicles', 'title' => 'Veículos e aparelhos', 'section' => 'vehiclesDevices'],
             ],
         ],
@@ -475,6 +504,15 @@ return [
             'key' => 'progress',
             'examples' => [
                 ['id' => 'progress/Basic', 'title' => 'Variações', 'section' => 'variations'],
+            ],
+        ],
+        'qa-list' => [
+            'title' => 'Perguntas e respostas',
+            'summary' => 'Dúvidas de uma aula ou fórum',
+            'icon' => 'message-circle',
+            'key' => 'qaList',
+            'examples' => [
+                ['id' => 'qa-list/Basic', 'title' => 'Pergunta respondida pelo professor, outra sem resposta', 'section' => 'basic'],
             ],
         ],
         'quote' => [
@@ -651,6 +689,17 @@ return [
             'key' => 'tooltip',
             'examples' => [
                 ['id' => 'tooltip/Basic', 'title' => 'Posições', 'section' => 'positions'],
+            ],
+        ],
+        'video-player' => [
+            'title' => 'Player de vídeo',
+            'summary' => 'Player sobre o `<video>` do navegador: reproduzir, linha do tempo, volume, velocidade, legendas, imagem no canto e tela cheia, com o visual do kole.',
+            'icon' => 'play',
+            'key' => 'videoPlayer',
+            'examples' => [
+                ['id' => 'video-player/Basic', 'title' => 'Com capa e legendas', 'section' => 'captions'],
+                ['id' => 'video-player/Lesson', 'title' => 'Aula: continuar de onde parou e avisar ao terminar', 'section' => 'lesson'],
+                ['id' => 'video-player/Vimeo', 'title' => 'Vídeo do Vimeo (o exemplo usa um player de teste, sem internet)', 'section' => 'vimeo'],
             ],
         ],
         'welcome' => [

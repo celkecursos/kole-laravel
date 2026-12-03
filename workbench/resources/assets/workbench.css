@@ -114,3 +114,8 @@ a.demo-tasks-view, a.demo-tasks-tag { text-decoration: none; }
 .wb-fin-cur-off { display: none; }
 [data-kl-amounts-hidden] .wb-fin-cur { display: none; }
 [data-kl-amounts-hidden] .wb-fin-cur-off { display: inline; }
+
+/* wrapper that adds no box (e.g. a badge swapped by workbench.js) */
+.demo-contents {
+  display: contents;
+}

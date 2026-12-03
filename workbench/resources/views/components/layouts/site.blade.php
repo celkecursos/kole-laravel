@@ -7,7 +7,7 @@
     $s = fn (string $k, array $v = []) => t('pages.site.texts.'.$k, $v);
     $brand = tc('Sua Marca');
     $logo = '/workbench-assets/img/site-logo.svg';
-    $nav = [['label' => $s('home'), 'route' => '/site'], ['label' => $s('about'), 'route' => '/site/about'], ['label' => $s('services'), 'route' => '/site/services'],
+    $nav = [['label' => $s('home'), 'route' => '/site'], ['label' => $s('about'), 'route' => '/site/about'], ['label' => $s('services'), 'route' => '/site/services'], ['label' => t('pages.siteCourses.texts.courses'), 'route' => '/site/courses'],
         ['label' => $s('blog'), 'route' => '/site/blog'], ['label' => $s('contact'), 'route' => '/site/contact']];
     $support = json_encode([
         'name' => $brand,
@@ -25,6 +25,7 @@
         <link rel="stylesheet" href="/kole/css/kole.css">
         <link rel="stylesheet" href="/workbench-assets/demo.css">
         <link rel="stylesheet" href="/workbench-assets/workbench.css">
+        <link rel="stylesheet" href="/workbench-assets/course-html.css">
         <script type="module" src="/kole/js/kole.js"></script>
         <script type="module" src="/workbench-assets/workbench.js"></script>
     </x-slot:head>

@@ -23,4 +23,15 @@ workbench:
     views: true
   build: []
   assets: []
-  sync: []
+  # `testbench serve` links these folders into the skeleton's public/ while it runs: PHP's
+  # built-in server then sends them as plain files, without booting Laravel for each one (it
+  # answers one request at a time, so ~20 assets through routes took ~10 s per page). The
+  # routes in workbench/routes/web.php stay as the fallback. Media (video, subtitles) keep
+  # going through the route: the built-in server ignores Range, and the player needs it to seek.
+  sync:
+    - from: ./resources/css
+      to: public/kole/css
+    - from: ./resources/js
+      to: public/kole/js
+    - from: ./workbench/resources/assets/img
+      to: public/workbench-assets/img

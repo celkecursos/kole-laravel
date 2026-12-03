@@ -4,7 +4,9 @@
     <x-kole::checkbox-field name="ativo" label="Usuário ativo" :value="$user->ativo" appearance="switch" />
 
     Unchecked sends `uncheckedValue` ('0' by default) in a hidden input before
-    the checkbox, so the controller always gets the field; `:unchecked-value="null"` removes it.
+    the checkbox, so the controller always gets the field; `:unchecked-value="false"` removes it
+    (not null: Blade swaps a null prop for the default). `required`: kole.js checks it when the form
+    is sent; `data-kl-required-message` changes the text ("Campo obrigatório").
 --}}
 @props([
     'name' => null,
@@ -41,7 +43,7 @@
     ]);
 @endphp
 <div {{ $attributes->only('class')->class(['kl-check-wrap']) }}>
-    @if ($attributeName && $uncheckedValue !== null)
+    @if ($attributeName && $uncheckedValue !== null && $uncheckedValue !== false)
         <input type="hidden" name="{{ $attributeName }}" value="{{ $uncheckedValue }}">
     @endif
     <label @class(['kl-check', 'kl-check--switch' => $appearance === 'switch'])>

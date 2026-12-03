@@ -46,7 +46,7 @@
     @foreach ($cards as $card)
         @php
             // card['filter'] => data-filter-people="ana,bruno"… (the page's search selects)
-            $filterAttrs = new \Illuminate\View\ComponentAttributeBag(collect($card['filter'] ?? [])->mapWithKeys(fn ($v, $k) => ['data-filter-'.$k => implode(',', (array) $v)])->all());
+            $filterAttrs = \Celke\Kole\Attributes::bag(collect($card['filter'] ?? [])->mapWithKeys(fn ($v, $k) => ['data-filter-'.$k => implode(',', (array) $v)])->all());
         @endphp
         <x-kole::drag-item :id="$card['id']" :name="$card['title']" :data-filter-text="$card['title'].' '.($card['description'] ?? '')"
                            :data-tags="implode(',', array_column($card['tags'] ?? [], 'label'))" :attributes="$filterAttrs">

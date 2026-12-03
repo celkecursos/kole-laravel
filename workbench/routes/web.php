@@ -47,12 +47,19 @@ Route::get('/workbench-assets/{path}', function (string $path) {
     $base = realpath(dirname(__DIR__).'/resources/assets');
     $file = realpath($base.'/'.$path);
     abort_unless($file && str_starts_with($file, $base) && is_file($file), 404);
+    // HTML (the test player) goes as text: the layout middleware rewrites HTML responses' content
+    if (pathinfo($file, PATHINFO_EXTENSION) === 'html') {
+        return response(file_get_contents($file), 200, ['Cache-Control' => 'no-cache', 'Content-Type' => 'text/html; charset=UTF-8']);
+    }
 
     return response()->file($file, ['Cache-Control' => 'no-cache', 'Content-Type' => match (pathinfo($file, PATHINFO_EXTENSION)) {
         'css' => 'text/css; charset=UTF-8',
         'svg' => 'image/svg+xml',
         'ico' => 'image/x-icon',
         'js' => 'text/javascript; charset=UTF-8',
+        'mp4' => 'video/mp4',
+        'vtt' => 'text/vtt; charset=UTF-8',
+        'jpg' => 'image/jpeg',
         default => 'application/octet-stream',
     }]);
 })->where('path', '.*');
@@ -88,21 +95,47 @@ Route::post('/examples/echo', function (Request $request) {
     ]);
 })->name('examples.echo');
 
-// the login demo (kole-react's Login.tsx): any valid CPF; password 123456 asks for the code, code 123456 signs in
+// the login demo (kole-react's Login.tsx): any valid email; password 123456 asks for the code, code 123456 signs in
 Route::post('/login', function (Request $request) {
     usleep(700 * 1000);
-    if (! \Celke\Kole\FieldTypes::isCpf((string) $request->input('cpf'))) {
-        return back()->withInput()->withErrors(['login' => t('pages.login.texts.invalidCpf')]);
+    if (! filter_var((string) $request->input('email'), FILTER_VALIDATE_EMAIL)) {
+        return back()->withInput()->withErrors(['login' => t('pages.login.texts.invalidEmail')]);
     }
     if ($request->input('password') === '123456') {
         return back()->withInput()->with('login.code', true);
     }
     if (strlen((string) $request->input('password')) < 4) {
-        return back()->withInput()->withErrors(['login' => t('pages.login.texts.wrongCpfPassword')]);
+        return back()->withInput()->withErrors(['login' => t('pages.login.texts.wrongEmailPassword')]);
     }
 
     return redirect('/')->with('sucesso', t('pages.login.texts.welcomeBack'));
 })->name('demo.login');
+
+// sign-up, forgot password and new password (kole-react's Access.tsx): same frame as the login; nothing is saved
+Route::get('/login/{mode}', fn (string $mode) => view('partials.access', ['mode' => $mode]))
+    ->where('mode', 'register|forgot-password|reset-password')->name('demo.access');
+Route::post('/login/{mode}', function (Request $request, string $mode) {
+    $x = fn (string $k) => t('pages.login.texts.'.$k);
+    $required = ['required' => $x('fieldRequired')];
+    $rules = ['email' => 'required'];
+    if ($mode === 'register') {
+        $rules += ['name' => 'required', 'terms' => 'accepted'];
+    }
+    if ($mode !== 'forgot-password') {
+        $rules += ['password' => 'required', 'password_confirmation' => 'required|same:password'];
+    }
+    $request->validate($rules, [
+        'required' => $x('fieldRequired'),
+        'terms.accepted' => $x('mustAcceptTerms'),
+        'password_confirmation.same' => $x('passwordsDontMatch'),
+    ]);
+    usleep(600 * 1000);
+    if ($mode === 'forgot-password') {
+        return back()->with('access.sent', true);
+    }
+
+    return redirect('/login')->with('sucesso', $x($mode === 'register' ? 'accountCreated' : 'passwordChanged'));
+})->where('mode', 'register|forgot-password|reset-password');
 
 Route::post('/login/code', function (Request $request) {
     usleep(600 * 1000);
@@ -474,6 +507,16 @@ Route::delete('/apps/tasks/{id}', function (Request $request, string $id) {
 // /site/contact: the template's form (the app would send the message)
 Route::post('/site/contact', fn () => back()->with('demo.contact.sent', true))->name('demo.site.contact');
 
+// /site/free-material: name, e-mail and consent (the app would add the lead and send the material)
+Route::post('/site/free-material', function (Request $request) {
+    $required = t('pages.siteCourses.texts.fieldRequired');
+    $request->validate(['name' => 'required|string', 'email' => 'required|string', 'consent' => 'accepted'], [
+        'name.required' => $required, 'email.required' => $required, 'consent.accepted' => t('pages.siteCourses.texts.consentRequired'),
+    ]);
+
+    return back()->with('demo.material.sent', true);
+})->name('demo.site.material');
+
 // /orders/new: each menu item is its own form; the draft stays in the session (Workbench\App\Docs\DemoOrder)
 Route::post('/orders/new/items/add', function (Request $request) {
     $draft = DemoOrder::draft();
@@ -739,6 +782,9 @@ Route::delete('/solutions/finance/goal/{id}', function (string $id) {
 })->name('demo.finance.goal.delete');
 
 // demo pages (Pages, Tables / Form, UI Elements…): /ui/alerts → views/pages/ui/alerts.blade.php
+// the CLMS solution's actions (routes/clms.php)
+require __DIR__.'/clms.php';
+
 Route::get('/{path}', function (string $path) {
     $view = Catalog::pageView('/'.$path);
     abort_unless($view !== null, 404);

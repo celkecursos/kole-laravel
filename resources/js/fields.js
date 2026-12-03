@@ -193,13 +193,40 @@ export function validateType(type, value, phone) {
 
 /* ---------- password: policy and strength ---------- */
 const CLASSES = [/[a-z]/, /[A-Z]/, /\d/, /[^a-zA-Z0-9]/];
+const escapeClass = (symbols) => symbols.replace(/[\\\]\[^-]/g, '\\$&');
+const hasSymbol = (p, policy) => (policy.symbols ? new RegExp(`[${escapeClass(policy.symbols)}]`).test(p) : CLASSES[3].test(p));
+const onlyAllowed = (p, policy) => !policy.symbols || new RegExp(`^[A-Za-z0-9${escapeClass(policy.symbols)}]*$`).test(p);
+// same rules as kole-react's passwordRequirements
+function passwordRequirements(p, policy) {
+  return {
+    length: p.length >= policy.min && (!policy.max || p.length <= policy.max),
+    lowercase: CLASSES[0].test(p),
+    uppercase: CLASSES[1].test(p),
+    digit: CLASSES[2].test(p),
+    symbol: hasSymbol(p, policy) && onlyAllowed(p, policy),
+    latin: p.length > 0 && onlyAllowed(p, policy),
+  };
+}
+function paintRequirements(input) {
+  const list = doc.querySelector(`[data-kl-reqs="${CSS.escape(input.id)}"]`);
+  if (!list) return;
+  const met = passwordRequirements(input.value, readPolicy(input));
+  list.querySelectorAll('[data-kl-req]').forEach((li) => {
+    const ok = !!met[li.getAttribute('data-kl-req')];
+    li.classList.toggle('is-met', ok);
+    const state = li.querySelector('[data-kl-req-state]');
+    if (state) state.textContent = ` (${msg(ok ? 'password.met' : 'password.unmet')})`;
+  });
+}
 function validatePassword(p, policy) {
   if (!p) return '';
   if (p.length < policy.min) return msg('password.minLength', { n: policy.min });
+  if (policy.max && p.length > policy.max) return msg('password.maxLength', { n: policy.max });
   if (policy.requireLowercase && !CLASSES[0].test(p)) return msg('password.lowercase');
   if (policy.requireUppercase && !CLASSES[1].test(p)) return msg('password.uppercase');
   if (policy.requireDigit && !CLASSES[2].test(p)) return msg('password.digit');
-  if (policy.requireSymbol && !CLASSES[3].test(p)) return msg('password.symbol');
+  if (policy.requireSymbol && !hasSymbol(p, policy)) return policy.symbols ? msg('password.symbolOf', { symbols: policy.symbols }) : msg('password.symbol');
+  if (!onlyAllowed(p, policy)) return msg('password.latin', { symbols: policy.symbols ?? '' });
   return '';
 }
 function paintStrength(input) {
@@ -277,7 +304,10 @@ function onTyping(input) {
   const st = stateOf(input);
   st.touched = true;
   st.server = false;
-  if (input.hasAttribute('data-kl-policy')) paintStrength(input);
+  if (input.hasAttribute('data-kl-policy')) {
+    paintStrength(input);
+    paintRequirements(input);
+  }
   refresh(input);
   // the confirmation depends on this one
   doc.querySelectorAll(`input[data-kl-match="${CSS.escape(input.id)}"]`).forEach((c) => stateOf(c).touched && refresh(c));
@@ -1423,7 +1453,7 @@ function revealForm(form) {
   form.querySelectorAll('select[data-kl-select][required]').forEach((sel) => {
     const s = selects.get(sel);
     const ok = sel.validity.valid;
-    if (s) setMessage(s.trigger, ok ? null : 'error', msg('common.requiredField'));
+    if (s) setMessage(s.trigger, ok ? null : 'error', sel.dataset.klRequiredMessage || msg('common.requiredField'));
     mark(s?.trigger ?? sel, ok);
   });
   form.querySelectorAll('[data-kl-choice][aria-required="true"]').forEach((g) => {
@@ -1443,7 +1473,35 @@ function revealForm(form) {
     stateOf(root).revealed = true;
     mark(root.querySelector('[data-kl-attachment-zone]'), checkAttachment(root));
   });
+  form.querySelectorAll('.kl-check-wrap input.kl-check-in[aria-required="true"]').forEach((box) => {
+    stateOf(box).revealed = true;
+    mark(box, checkBox(box));
+  });
   return first;
+}
+
+/* ---------- required checkbox (e.g. "I accept the terms"): its message sits below the box ---------- */
+function checkBox(box) {
+  const wrap = box.closest('.kl-check-wrap');
+  const ok = box.checked;
+  const old = [...wrap.children].find((c) => c.classList.contains('kl-field-msg--danger'));
+  if (ok) {
+    old?.remove();
+    box.removeAttribute('aria-invalid');
+    box.removeAttribute('aria-describedby');
+    return true;
+  }
+  if (!old) {
+    const node = doc.createElement('span');
+    node.className = 'kl-field-msg kl-field-msg--danger';
+    node.setAttribute('role', 'alert');
+    node.id = `${box.id}-msg`;
+    node.textContent = box.dataset.klRequiredMessage || msg('common.requiredField');
+    wrap.append(node);
+  }
+  box.setAttribute('aria-invalid', 'true');
+  box.setAttribute('aria-describedby', `${box.id}-msg`);
+  return false;
 }
 
 /* ---------- inline field: the label overlaps, the value is indented by its measured width ---------- */
@@ -1469,7 +1527,10 @@ export function startFields(root = doc) {
   all('[data-kl-search-field]').forEach(startSearch);
   all('input[data-kl-city-state]').forEach(startFreeCity);
   all('[data-kl-picklist]').forEach(startPicklist);
-  all('input[data-kl-policy]').forEach(paintStrength);
+  all('input[data-kl-policy]').forEach((input) => {
+    paintStrength(input);
+    paintRequirements(input);
+  });
   all('[data-kl-viewer-image]').forEach(paintImage);
   all('input[data-kl-type]').forEach((i) => {
     // a value that came from the server already shows its warning (Blade); the state starts here
@@ -1628,6 +1689,8 @@ export function startFieldEvents() {
 
   doc.addEventListener('change', (e) => {
     const t = e.target;
+    // a required checkbox: once checked, its message goes away (the server's one included)
+    if (t.matches?.('.kl-check-wrap input.kl-check-in[aria-required="true"]') && (t.checked || stateOf(t).revealed)) checkBox(t);
     if (t.matches?.('[data-kl-attachment-input]')) {
       const root = t.closest('[data-kl-attachment]');
       const picked = [...t.files];

@@ -224,4 +224,12 @@
     max-width: none;
     object-fit: cover;
   }
+
+  /* ---------- VideoPlayer, LessonList, QaList: icons that kole.js swaps add no box ---------- */
+  .kl-video [data-kl-video-icon],
+  .kl-video [data-kl-video-check],
+  .kl-qa-link [data-kl-qa-icon],
+  .kl-lessons-toggle-form {
+    display: contents;
+  }
 }

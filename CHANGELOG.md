@@ -1,5 +1,84 @@
 # Changelog
 
+## 1.1.0
+
+Components for course platforms and the CLMS solution in the workbench, as in
+[kole-react 1.1](https://github.com/celkecursos/kole-react/blob/main/CHANGELOG.en.md).
+
+- `app-shell` with `footer`: the form page (`<x-kole::form>`) and the page
+  tabs no longer scroll by the footer's height when the content is short. The
+  shell measures the footer into `--footer-h` and the full-height pages
+  subtract it.
+- `login-screen`: `beforeSubmit` slot, inside the form right before the Sign in
+  button (e.g. a captcha shown only after failed attempts), and `codeActions`
+  slot, below the code in the two-step dialog (e.g. "Use a recovery code");
+  `trust-device-hint` replaces the hint of "Trust this device" (e.g. "for 30
+  days").
+- `video-player`: HTML5 video player with its own controls (play, time,
+  volume, speed, captions, picture-in-picture and full screen), keyboard
+  shortcuts and resume where you left off. The end of the video fires
+  `kl-video-ended`. `Kole.formatVideoTime()` formats a time as the player does.
+  Vimeo mode (`provider="vimeo"`, or a vimeo.com `src`): Vimeo's player in the
+  same frame, with `kl-video-ended`, `kl-video-progress`, `resume-key` and
+  `start-at` through the player's messages (no SDK); `Video::vimeoPlayerUrl()`
+  turns a Vimeo address into the player's. Each lesson chooses whether the
+  video comes from S3 or Vimeo.
+- `course-card`: course card with image, progress, badge and action.
+- `lesson-list`: modules and lessons with duration, current lesson, watched
+  lessons and per-module progress; `toggle-action` posts the "watched"
+  checkbox. Inside a box of fixed height the list scrolls and the modules keep
+  their height. A lesson's `action` puts a button of its own at the end of the
+  line (e.g. reset the views), icon only, with a tooltip and its `attributes`.
+- `qa-list`: questions and answers (class forum) with author, relative date,
+  attachments and the instructor's answer highlighted. A question's own
+  `answerAction` wins over the list's (a route with the question in the path),
+  `answer-field` renames `text` and `answer-file` lets the answer carry one
+  file (multipart form).
+- `password-field`: `requirements` shows the list of the `policy` rules under
+  the field, each item lighting up as the person types. The policy gets `max`
+  (longest length) and `symbols` (the symbols the server accepts; they add the
+  "Latin alphabet only" item and validation refuses other characters).
+- `video-player`: `resume-at` (seconds) resumes from a position the app keeps
+  (e.g. per student and lesson in the database); it wins over the browser's
+  `resume-key`. "From the start" dispatches `kl-video-progress` with 0 seconds,
+  so the app can clear its position.
+- `dropdown-menu`, `lesson-list` and `kanban`: attributes built in PHP (an
+  item's `attributes`, a card's filters) are escaped by
+  `Celke\Kole\Attributes::bag()`. Before, a value with quotes (e.g. a
+  `json_encode` in a `data-*`) broke the attribute, because Laravel's bag only
+  turns `"` into `\"`.
+- `permission-matrix`: roles × permissions matrix, grouped, with a locked
+  role and whole-group toggle; it posts `permissions[role][]` and fires
+  `kl-permission-change`.
+- `login-screen`:
+  - `default-user` and `default-password` fill in the form (demo and staging
+    accounts; never a real password);
+  - the default slot replaces the sign-in form with another one in the same
+    frame (sign-up, forgot password, new password);
+  - `identifier="email"` uses `email-field`;
+  - `password-link-label`: text of the "forgot password" link.
+- `progress`: `format` takes the ready text (`"7/10"`) or a function
+  `fn ($value, $max)`; it is also the `aria-valuetext`.
+- `checkbox-field`: `:unchecked-value="false"` removes the hidden input (with
+  `null`, Blade's `@props` put the default back). With `required`, sending the
+  form unchecked shows the error, and `data-kl-required-message` changes its
+  text.
+- `select-field`: with `required`, `data-kl-required-message` changes the text
+  shown when the form is sent empty.
+- `field`: no space between the label and the required asterisk, and
+  `permission-matrix` has none between the role and the lock (they made the
+  label and the columns 1–3 px wider than in kole-react).
+- New icons: `archive`, `archive-restore`, `volume-x`, `captions`,
+  `picture-in-picture-2` and `rotate-ccw`.
+- Workbench:
+  - Solutions > CLMS: the 27 screens of kole-react's demo (student area,
+    admin, email, import and videos), each one with routes that save to the
+    session and come back with a notice. The import, the Vimeo download and
+    the S3 upload run on the server and the page follows the progress;
+  - Site > Courses: course list, course page, free material form and the
+    course in HTML (with and without the countdown), with kole-react's
+    course-html.css/course-html.js.
+
 ## 1.0.0
 
 The API moves to English, together with

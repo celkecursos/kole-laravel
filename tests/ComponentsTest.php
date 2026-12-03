@@ -67,6 +67,26 @@ class ComponentsTest extends TestCase
         $this->assertStringNotContainsString('checked', $html);
     }
 
+    public function test_checkbox_without_hidden_input(): void
+    {
+        // null would be swapped for the default by Blade's @props: false removes the hidden input
+        $html = $this->render('<x-kole::checkbox-field name="terms" label="Aceito" required :unchecked-value="false" data-kl-required-message="Aceite os termos" />');
+
+        $this->assertStringNotContainsString('type="hidden"', $html);
+        $this->assertStringContainsString('aria-required="true"', $html);
+        $this->assertStringContainsString('data-kl-required-message="Aceite os termos"', $html);
+    }
+
+    public function test_select_required_message_goes_to_the_select(): void
+    {
+        // fields.js shows it in place of "Campo obrigatório" when the form is sent empty
+        $html = $this->render(<<<'BLADE'
+            <x-kole::select-field name="target" label="Máquina" required :options="['a' => 'A']" data-kl-required-message="Escolha a máquina" />
+            BLADE);
+
+        $this->assertMatchesRegularExpression('#<select[^>]*data-kl-required-message="Escolha a máquina"#', $html);
+    }
+
     public function test_form_has_csrf_method_and_pending_count(): void
     {
         $this->app['session']->start();
@@ -123,5 +143,24 @@ class ComponentsTest extends TestCase
 
         $this->assertNull($brand['logo']);
         $this->assertSame('/', $brand['href']);
+    }
+
+    public function test_login_before_submit_slot_goes_inside_the_form_before_the_button(): void
+    {
+        $html = $this->render('<x-kole::login-screen action="/login"><x-slot:beforeSubmit><div class="captcha-test"></div></x-slot:beforeSubmit></x-kole::login-screen>');
+
+        $form = substr($html, strpos($html, '<form class="kl-login-form"'));
+        $form = substr($form, 0, strpos($form, '</form>'));
+        $this->assertStringContainsString('captcha-test', $form);
+        $this->assertLessThan(strpos($form, 'type="submit"'), strpos($form, 'captcha-test'));
+    }
+
+    public function test_login_code_actions_go_inside_the_two_step_dialog(): void
+    {
+        $html = $this->render('<x-kole::login-screen action="/login" :ask-code="true" code-action="/login/code"><x-slot:codeActions><a href="/recovery">Usar um código de recuperação</a></x-slot:codeActions></x-kole::login-screen>');
+
+        $dialog = substr($html, strpos($html, 'id="kl-login-code"'));
+        $this->assertStringContainsString('Usar um código de recuperação', $dialog);
+        $this->assertStringNotContainsString('Usar um código de recuperação', $this->render('<x-kole::login-screen action="/login"><x-slot:codeActions><a>x</a></x-slot:codeActions></x-kole::login-screen>'));
     }
 }

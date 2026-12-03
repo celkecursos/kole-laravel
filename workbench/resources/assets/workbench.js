@@ -1062,3 +1062,223 @@ if (finReport) {
     paintAll();
   });
 }
+
+/* ---------- VideoPlayer "Lesson" example: the end of the video marks the lesson as watched ---------- */
+doc.addEventListener('kl-video-ended', (e) => {
+  const lesson = e.target instanceof Element ? e.target.closest('[data-demo-lesson]') : null;
+  if (!lesson) return;
+  lesson.querySelectorAll('[data-demo-lesson-status]').forEach((s) => (s.hidden = s.getAttribute('data-demo-lesson-status') !== 'done'));
+  const next = lesson.querySelector('[data-demo-lesson-next]');
+  if (next) next.disabled = false;
+});
+
+/* ---------- [data-wb-post="url"] (+ data-wb-fields='{"k":"v"}'): a menu item that POSTs, like a form ----------
+   (a dropdown item is a button outside any form; data-kl-confirm asks first: kole.js prevents the
+   click until the answer, then clicks again) */
+doc.addEventListener('click', (e) => {
+  const el = e.target.closest?.('[data-wb-post]');
+  if (!el || e.defaultPrevented) return;
+  e.preventDefault();
+  const form = doc.createElement('form');
+  form.method = 'POST';
+  form.action = el.getAttribute('data-wb-post');
+  const fields = { _token: doc.querySelector('meta[name="csrf-token"]')?.content ?? '', ...JSON.parse(el.getAttribute('data-wb-fields') || '{}') };
+  for (const [k, v] of Object.entries(fields)) {
+    const input = doc.createElement('input');
+    input.type = 'hidden';
+    input.name = k;
+    input.value = String(v);
+    form.append(input);
+  }
+  doc.body.append(form);
+  form.submit();
+});
+
+/* ---------- CLMS lesson: hide/show the lesson list (remembered in the browser, as in kole-react) ---------- */
+function paintLessonList(btn, open) {
+  const layout = btn.closest('[data-wb-lesson-layout]');
+  const side = layout?.querySelector('#' + btn.getAttribute('aria-controls'));
+  if (!layout || !side) return;
+  layout.classList.toggle('is-wide', !open);
+  side.hidden = !open;
+  btn.setAttribute('aria-expanded', String(open));
+  const label = btn.querySelector('.kl-btn-label');
+  if (label) label.textContent = btn.getAttribute(open ? 'data-hide' : 'data-show');
+}
+doc.querySelectorAll('[data-wb-lesson-toggle]').forEach((btn) => paintLessonList(btn, localStorage.getItem('clms-lesson-list') !== 'hidden'));
+doc.addEventListener('click', (e) => {
+  const btn = e.target.closest?.('[data-wb-lesson-toggle]');
+  if (!btn) return;
+  const open = btn.getAttribute('aria-expanded') !== 'true';
+  localStorage.setItem('clms-lesson-list', open ? 'open' : 'hidden');
+  paintLessonList(btn, open);
+});
+
+/* ---------- CLMS lesson: the video ended → the server marks it as watched ---------- */
+doc.addEventListener('kl-video-ended', (e) => {
+  const box = e.target instanceof Element ? e.target.closest('[data-wb-video-done]') : null;
+  if (!box) return;
+  const form = doc.createElement('form');
+  form.method = 'POST';
+  form.action = box.getAttribute('data-wb-video-done');
+  const token = doc.createElement('input');
+  token.type = 'hidden';
+  token.name = '_token';
+  token.value = doc.querySelector('meta[name="csrf-token"]')?.content ?? '';
+  form.append(token);
+  doc.body.append(form);
+  form.submit();
+});
+
+/* ---------- CLMS certificate data: the preview follows the name as it is typed ---------- */
+doc.addEventListener('input', (e) => {
+  const input = e.target.closest?.('[data-wb-cert-name]') ?? (e.target.matches?.('input') && e.target.closest('[data-wb-cert-name]'));
+  if (!input) return;
+  const p = doc.querySelector('[data-wb-cert-text]');
+  if (p) p.textContent = p.getAttribute('data-wb-cert-text').replace('{name}', input.value.trim() || '—');
+});
+
+/* ---------- CLMS permissions: count the pending changes; Save and Discard only with changes ---------- */
+doc.querySelectorAll('form[data-wb-perms]').forEach((form) => {
+  const cells = () => [...form.querySelectorAll('input[type=checkbox][data-kl-perm-role]')];
+  const saved = new Map(cells().map((c) => [c, c.checked]));
+  const count = doc.querySelector('[data-wb-perm-count]');
+  const paint = () => {
+    const n = cells().filter((c) => c.checked !== saved.get(c)).length;
+    if (count) {
+      count.textContent = count.getAttribute('data-wb-perm-count').replace('{n}', String(n));
+      count.hidden = n === 0;
+    }
+    doc.querySelectorAll('[data-wb-perm-save], [data-wb-perm-discard]').forEach((b) => (b.disabled = n === 0));
+  };
+  form.addEventListener('change', () => setTimeout(paint));
+  // discard: back to what was saved (the groups' checkboxes follow their permissions again)
+  doc.querySelector('[data-wb-perm-discard]')?.addEventListener('click', () => {
+    form.reset();
+    cells().forEach((c) => c.dispatchEvent(new Event('change', { bubbles: true })));
+  });
+});
+
+/* ---------- CLMS course editor: drag a module or a lesson by its handle; the server keeps the new order ----------
+   (same marks as kole-react's AdminCourse: is-dragging, is-drop-before/after on the module or the row) */
+function postMove(root, fields) {
+  const form = doc.createElement('form');
+  form.method = 'POST';
+  form.action = root.getAttribute('data-move');
+  for (const [k, v] of Object.entries({ _token: doc.querySelector('meta[name="csrf-token"]')?.content ?? '', ...fields })) {
+    const input = doc.createElement('input');
+    input.type = 'hidden';
+    input.name = k;
+    input.value = String(v);
+    form.append(input);
+  }
+  doc.body.append(form);
+  form.submit();
+}
+doc.querySelectorAll('[data-wb-course]').forEach((root) => {
+  let drag = null; // { type: 'module', from } · { type: 'lesson', mi, li }
+  let marked = null;
+  const mark = (el, cls) => {
+    marked?.classList.remove('is-drop-before', 'is-drop-after');
+    marked = el;
+    if (el && cls) el.classList.add(cls);
+  };
+  const end = () => {
+    root.querySelectorAll('.clms-module.is-dragging').forEach((m) => m.classList.remove('is-dragging'));
+    mark(null);
+    drag = null;
+  };
+  /** Where a lesson lands: before or after the row under the pointer; past the rows (or an empty table), at the end. */
+  const lessonTarget = (e, zone) => {
+    const rows = [...zone.querySelectorAll('tbody tr')].filter((tr) => !tr.querySelector('.kl-empty'));
+    const tr = e.target.closest('tbody tr');
+    if (!tr || !rows.includes(tr)) return { index: rows.length, tr: null, after: true };
+    const r = tr.getBoundingClientRect();
+    const after = e.clientY > r.top + r.height / 2;
+    return { index: rows.indexOf(tr) + (after ? 1 : 0), tr, after };
+  };
+
+  root.addEventListener('dragstart', (e) => {
+    const mh = e.target.closest?.('[data-wb-drag-module]');
+    const lh = e.target.closest?.('[data-wb-drag-lesson]');
+    if (lh) {
+      const [mi, li] = lh.getAttribute('data-wb-drag-lesson').split(':').map(Number);
+      drag = { type: 'lesson', mi, li };
+      e.dataTransfer.setDragImage(lh.closest('tr'), 24, 20);
+    } else if (mh) {
+      drag = { type: 'module', from: Number(mh.getAttribute('data-wb-drag-module')) };
+      const card = mh.closest('.clms-module');
+      card.classList.add('is-dragging');
+      e.dataTransfer.setDragImage(card, 24, 24);
+    } else return;
+    e.dataTransfer.effectAllowed = 'move';
+    e.dataTransfer.setData('text/plain', JSON.stringify(drag));
+  });
+  root.addEventListener('dragend', end);
+  root.addEventListener('dragover', (e) => {
+    if (!drag) return;
+    if (drag.type === 'lesson') {
+      const zone = e.target.closest('[data-wb-lesson-drop]');
+      if (!zone) return;
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'move';
+      const t = lessonTarget(e, zone);
+      mark(t.tr, t.after ? 'is-drop-after' : 'is-drop-before');
+    } else {
+      const mod = e.target.closest('[data-wb-module]');
+      if (!mod) return;
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'move';
+      const to = Number(mod.getAttribute('data-wb-module'));
+      mark(to === drag.from ? null : mod, drag.from < to ? 'is-drop-after' : 'is-drop-before');
+    }
+  });
+  root.addEventListener('drop', (e) => {
+    if (!drag) return;
+    e.preventDefault();
+    const d = drag;
+    if (d.type === 'lesson') {
+      const zone = e.target.closest('[data-wb-lesson-drop]');
+      if (zone) postMove(root, { type: 'lesson', from: `${d.mi}:${d.li}`, to: `${zone.getAttribute('data-wb-lesson-drop')}:${lessonTarget(e, zone).index}` });
+    } else {
+      const mod = e.target.closest('[data-wb-module]');
+      const to = mod ? Number(mod.getAttribute('data-wb-module')) : d.from;
+      if (to !== d.from) postMove(root, { type: 'module', from: d.from, to });
+    }
+    end();
+  });
+});
+
+/* ---------- CLMS import, Vimeo download, S3 upload: while [data-wb-follow] has data-wb-busy, read the
+   page again and swap it (the progress is on the server, as a queue worker's would be); when it stops,
+   data-wb-done-toast (+ data-wb-done-detail) is the notice ---------- */
+function followProgress() {
+  if (!doc.querySelector('[data-wb-follow][data-wb-busy]')) return;
+  setTimeout(async () => {
+    const res = await fetch(location.href, { headers: { Accept: 'text/html' } }).catch(() => null);
+    const fresh = res?.ok ? new DOMParser().parseFromString(await res.text(), 'text/html').querySelector('[data-wb-follow]') : null;
+    const current = doc.querySelector('[data-wb-follow]');
+    if (!fresh || !current) return;
+    current.replaceWith(fresh);
+    window.Kole?.start?.(fresh);
+    if (!fresh.hasAttribute('data-wb-busy') && fresh.dataset.wbDoneToast) {
+      window.Kole?.toast({ severity: 'success', title: fresh.dataset.wbDoneToast, detail: fresh.dataset.wbDoneDetail || undefined });
+    }
+    followProgress();
+  }, 300);
+}
+followProgress();
+
+/* ---------- Site > course in HTML: the FAQ and the countdown (course-html.js, the same file as
+   kole-react's demo). The demo's deadline is "in N days, at the end of the day", in the browser ---------- */
+import { startCourseHtml } from './course-html.js';
+
+doc.querySelectorAll('[data-wb-course-html]').forEach((root) => {
+  root.querySelectorAll('[data-wb-deadline-days]').forEach((box) => {
+    const d = new Date();
+    d.setHours(23, 59, 59, 0);
+    d.setDate(d.getDate() + Number(box.getAttribute('data-wb-deadline-days')));
+    box.dataset.deadline = d.toISOString();
+  });
+  startCourseHtml(root);
+});

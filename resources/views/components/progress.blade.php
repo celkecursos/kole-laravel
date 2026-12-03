@@ -4,7 +4,7 @@
     `max` (100) · `color` · `appearance`: solid · striped · gradient · `animated` (moving stripes) ·
     `animate-in` (grows from zero) · `height`: xs · sm · md · lg · xl · `show-value`: none · inside ·
     end · popover · pill · `marker` (dot at the tip) · `milestones` ([25, 50, 75]) · `colored-track` ·
-    `tag` (badge at the start). Several bars on the same track: `:segments="[['value' => 30, 'color' =>
+    `tag` (badge at the start). `format`: the value's text, ready ("7/10") or a function fn ($value, $max). Several bars on the same track: `:segments="[['value' => 30, 'color' =>
     'success', 'label' => 'Pagos'], …]"`. The value shows as a percentage of `max`.
 --}}
 @props([
@@ -22,13 +22,18 @@
     'coloredTrack' => false,
     'tag' => null,
     'label' => null,
+    'format' => null,
 ])
 @php
     $colors = ['primary', 'secondary', 'success', 'warning', 'danger', 'info', 'accent', 'dark'];
     $color = in_array($color, $colors, true) ? $color : 'primary';
     $max = (float) $max > 0 ? (float) $max : 100;
     $pct = fn ($v) => max(0, min(100, ((float) $v / $max) * 100));
-    $fmt = fn ($v) => round($pct($v)).'%';
+    $fmt = match (true) {
+        $format instanceof \Closure => fn ($v) => (string) $format($v, $max),
+        is_string($format) && $format !== '' => fn ($v) => $format,
+        default => fn ($v) => round($pct($v)).'%',
+    };
     $num = fn ($p) => rtrim(rtrim(number_format($p, 4, '.', ''), '0'), '.').'%';
     $barClass = fn ($c) => implode(' ', array_filter([
         'kl-progress-bar',

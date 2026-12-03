@@ -193,7 +193,7 @@ User menu items: `label`, `icon`, `href`, `method` (`post`, `delete`… become a
   The other attributes (`placeholder`, `maxlength`, `autocomplete`,
   `disabled`…) go on the control.
 - The checkbox sends `0` when unchecked (a hidden input before it);
-  `:unchecked-value="null"` removes it.
+  `:unchecked-value="false"` removes it.
 - `read-only` disables everything and removes Save; `files` sends uploads
   (multipart).
 - For a control of your own, use the frame:
@@ -368,6 +368,10 @@ example, `.article-content h1`).
   and `vendor:publish --tag=kole-assets` to load them as files
   (`script-src 'self'`). The JS doesn't use `eval`, so it works without
   `'unsafe-eval'`.
+- **Videos under a CSP**: the `video-player` in Vimeo mode needs
+  `frame-src https://player.vimeo.com`; a file on S3 needs the bucket's
+  address in `media-src`. The Vimeo mode only accepts messages from the
+  player's own iframe and origin.
 
 ## Together with Inertia + React
 

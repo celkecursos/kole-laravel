@@ -9,7 +9,18 @@
     `identifier`: email (default), user or cpf — changes the label and the field
     (its name in `identifierName`). `variant="content"` + `intro` shows the
     intro text beside it (`intro`: tagline, title, description, highlights). Slots: `actions`
-    (below the button), `footer`, `introExtra` (below the highlights, e.g. an illustration).
+    (below the button), `footer`, `introExtra` (below the highlights, e.g. an illustration),
+    `beforeSubmit` (inside the form, right before the button, e.g. a captcha shown only after
+    failed attempts), `codeActions` (links below the code in the two-step dialog, e.g. "Use a
+    recovery code").
+
+    `defaultUser` / `defaultPassword`: form already filled in (demo and staging accounts; never
+    put a real password here). The default slot replaces the sign-in form with another one in the
+    same frame (sign-up, forgot password, new password); `title`, `description`, `actions` and
+    `footer` stay:
+    <x-kole::login-screen :title="__('Criar conta')">
+        <form method="POST" action="{{ route('register') }}" class="kl-login-form">…</form>
+    </x-kole::login-screen>
 
     Two-step verification: after the password, the app comes back with `ask-code` and the
     code dialog opens, posting `code` (6 digits) and `trust_device` to `codeAction`:
@@ -22,8 +33,12 @@
     'identifier' => 'email',
     'identifierName' => null,
     'passwordName' => 'password',
+    'defaultUser' => null,
+    'defaultPassword' => null,
     'remember' => false,
     'passwordLink' => null,
+    // text of that link (default: "Esqueceu a senha?")
+    'passwordLinkLabel' => null,
     'brand' => null,
     'variant' => 'form',
     'intro' => null,
@@ -36,6 +51,8 @@
     'codeError' => null,
     'codeInstructions' => null,
     'trustDevice' => true,
+    // hint of "Confiar neste dispositivo" (default: the translation; e.g. for how long it lasts)
+    'trustDeviceHint' => null,
 ])
 @php
     $brand = app(\Celke\Kole\KoleManager::class)->brand(is_array($brand) ? $brand : null);
@@ -118,26 +135,36 @@
                 <x-kole::alert severity="danger" :message="$error" />
             @endif
 
+            @if ($slot->isNotEmpty())
+                {{ $slot }}
+            @else
             <form class="kl-login-form" method="POST" @if ($action) action="{{ \Celke\Kole\Url::link($action) }}" @endif novalidate>
                 @csrf
                 @if ($identifier === 'cpf')
-                    <x-kole::cpf-field :name="$identifierName" :label="$field['label']" autocomplete="username" required autofocus />
+                    <x-kole::cpf-field :name="$identifierName" :label="$field['label']" :value="$defaultUser" autocomplete="username" required autofocus />
+                @elseif ($identifier === 'email')
+                    <x-kole::email-field :name="$identifierName" :label="$field['label']" :placeholder="$field['placeholder']" :value="$defaultUser"
+                                          autocomplete="username" required autofocus />
                 @else
                     <x-kole::text-field :name="$identifierName" :label="$field['label']" :type="$field['type']" :icon="$field['icon']"
-                                         :placeholder="$field['placeholder']" :inputmode="$field['inputmode']"
+                                         :placeholder="$field['placeholder']" :inputmode="$field['inputmode']" :value="$defaultUser"
                                          autocomplete="username" required autofocus />
                 @endif
                 <div class="kl-login-password">
-                    <x-kole::password-field :name="$passwordName" label="{{ __('kole::messages.login.password') }}" placeholder="••••••••" required />
+                    <x-kole::password-field :name="$passwordName" label="{{ __('kole::messages.login.password') }}" placeholder="••••••••" :value="$defaultPassword ?: null" required />
                     @if ($passwordLink)
-                        <div class="kl-login-link-password"><a href="{{ \Celke\Kole\Url::link($passwordLink) }}">{{ __('kole::blade.login.forgotPassword') }}</a></div>
+                        <div class="kl-login-link-password"><a href="{{ \Celke\Kole\Url::link($passwordLink) }}">{{ $passwordLinkLabel ?? __('kole::blade.login.forgotPassword') }}</a></div>
                     @endif
                 </div>
                 @if ($remember)
-                    <x-kole::checkbox-field name="remember" :label="__('kole::blade.login.remember')" :uncheckedValue="null" />
+                    <x-kole::checkbox-field name="remember" :label="__('kole::blade.login.remember')" :unchecked-value="false" />
                 @endif
+                @isset($beforeSubmit)
+                    {{ $beforeSubmit }}
+                @endisset
                 <x-kole::button type="submit" label="{{ __('kole::messages.login.signIn') }}" icon="log-in" block />
             </form>
+            @endif
 
             @isset($actions)
                 <div class="kl-login-actions">{{ $actions }}</div>
@@ -160,8 +187,11 @@
                 <x-kole::text-field name="code" :label="__('kole::messages.login.code')" class="kl-login-otp-field" inputmode="numeric"
                                     autocomplete="one-time-code" :data-kl-mask="json_encode(['000000'])" :error="$codeError" autofocus />
                 @if ($trustDevice)
-                    <x-kole::checkbox-field name="trust_device" :label="__('kole::messages.login.trustDevice')" :tooltip="__('kole::messages.login.trustDeviceHint')" :uncheckedValue="null" />
+                    <x-kole::checkbox-field name="trust_device" :label="__('kole::messages.login.trustDevice')" :tooltip="$trustDeviceHint ?? __('kole::messages.login.trustDeviceHint')" :unchecked-value="false" />
                 @endif
+                @isset($codeActions)
+                    <div class="kl-login-actions">{{ $codeActions }}</div>
+                @endisset
             </form>
             <x-slot:footer>
                 <x-kole::button :label="__('kole::messages.common.cancel')" severity="secondary" data-kl-close />

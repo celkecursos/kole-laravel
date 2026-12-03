@@ -96,6 +96,9 @@ After updating the package, run the command again with `--force`.
 </x-layouts.app>
 ```
 
+`back="…"` on `page-header` adds the round back button before the icon (same
+as `<x-kole::form back>`).
+
 `<x-kole::page>` builds the HTML document with the theme script in the
 `<head>` (before the CSS, so whoever uses the dark theme doesn't see the light
 page flash). If you already have your own `<head>`, use only

@@ -232,4 +232,25 @@
   .kl-lessons-toggle-form {
     display: contents;
   }
+  /* ---------- Page loading (page-loading.js) ----------
+     Lighter than a dialog's backdrop and fading in: the screen doesn't "blink" dark
+     and back when the next page arrives. --kl-page-loading-backdrop changes it
+     (`transparent` keeps only the panel). */
+  :root {
+    --kl-page-loading-backdrop: color-mix(in srgb, var(--backdrop) 25%, transparent);
+  }
+  .kl-loading--overlay.kl-page-loading {
+    background: var(--kl-page-loading-backdrop);
+    animation: kl-page-loading-in 0.25s ease-out;
+  }
+  @keyframes kl-page-loading-in {
+    from {
+      opacity: 0;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .kl-loading--overlay.kl-page-loading {
+      animation: none;
+    }
+  }
 }

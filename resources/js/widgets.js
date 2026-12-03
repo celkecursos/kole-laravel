@@ -8,6 +8,7 @@
    - [data-kl-tabs]        switches the panel; arrows between tabs
    - .kl-card              collapse / full screen / close buttons, clickable card
    ============================================================ */
+import { navigate } from './page-loading.js';
 
 const doc = document;
 const MARGIN = 8;
@@ -349,7 +350,7 @@ function setFull(card, tool, on) {
 
 function clickCard(card) {
   if (!emit(card, 'kl-card-click', null, true)) return;
-  if (card.dataset.href) window.location.href = card.dataset.href;
+  if (card.dataset.href) navigate(card.dataset.href);
 }
 
 /* ---------- Table selection (x-kole::table-select / table-select-all) ---------- */
@@ -397,7 +398,7 @@ export function startWidgetEvents() {
       if (box.checked && box.dataset.klTableSelect === 'single') tr.closest('tbody').querySelectorAll('[data-kl-table-select]').forEach((b) => { if (b !== box) b.checked = false; });
       selectionChanged(tr.closest('table'));
     } else if (tr.hasAttribute('data-kl-row')) {
-      if (tr.dataset.href) window.location.href = tr.dataset.href;
+      if (tr.dataset.href) navigate(tr.dataset.href);
       else emit(tr, 'kl-row-click', tr.dataset.klRow);
     }
   });

@@ -271,6 +271,30 @@ back to whoever opened it. In JavaScript: `Kole.toast({ severity: 'success', tit
 `Kole.openDialog('id')`, `Kole.setTheme('dark')`. For HTML that arrives later
 (HTMX, fetch), `Kole.start(element)` applies the initial state.
 
+### Page loading
+
+Every link and form loads a whole new page. When the next page takes more than
+200 ms, kole.js shows the blocking `<x-kole::loading>` (spinning ring in the
+middle of the screen) until it arrives. Nothing to set up: it comes with kole.js.
+
+- It covers same-origin links (left click, no Ctrl/Cmd/Shift), forms (also after
+  `data-kl-confirm`), clickable table rows and cards (`data-href`) and calendar
+  events with `href`.
+- It skips new tabs (`target="_blank"`, Ctrl+click), `download`, a `#hash` on the
+  same page, other sites and clicks another script cancelled (`preventDefault`).
+- `data-kl-no-loading` on a link, form, submit button or any ancestor turns it
+  off; on `<html>`, for the whole app. Put it on links and forms that download a
+  file (export, PDF): the page doesn't change, so the loading would stay up to
+  its 30 s limit.
+- `data-kl-loading-logo="/img/logo.svg"` on `<html>` shows the logo in place of
+  the ring.
+- The backdrop is lighter than a dialog's and fades in, so the screen doesn't
+  blink dark between pages. `--kl-page-loading-backdrop` changes it
+  (`transparent` keeps only the panel).
+- It hides on Esc and when the browser brings the page back from the history
+  cache. For navigations started by your own JS: `Kole.pageLoading.start()` and
+  `Kole.pageLoading.done()`.
+
 ## Components
 
 | Group | Components |

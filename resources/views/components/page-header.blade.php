@@ -7,10 +7,15 @@
     </x-kole::page-header>
 
     `breadcrumb`: true = automatic path from the menu; a list = automatic + these steps at the end.
+    `back`: address of the round back button (arrow) before the icon, as in <x-kole::form back>.
 --}}
-@props(['title' => '', 'icon' => null, 'category' => null, 'breadcrumb' => false])
+@props(['title' => '', 'icon' => null, 'category' => null, 'breadcrumb' => false, 'back' => null])
+@php $back = $back ? \Celke\Kole\Url::link($back) : null; @endphp
 <header {{ $attributes->class(['kl-header']) }}>
     <div class="kl-header-top">
+        @if ($back)
+            <a class="kl-back" href="{{ $back }}" aria-label="{{ __('kole::messages.common.back') }}" title="{{ __('kole::messages.common.back') }}">{!! \Celke\Kole\Icons::svg('arrow-left') !!}</a>
+        @endif
         @if ($icon)
             <span class="kl-header-tile">{!! \Celke\Kole\Icons::svg($icon) !!}</span>
         @endif

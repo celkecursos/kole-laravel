@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.3.0
+
+CSS from [kole-react 1.2.0](https://github.com/celkecursos/kole-react/blob/main/CHANGELOG.en.md).
+
+- `page-header`: `back` (address) shows the round back button (arrow) before
+  the icon, as in `<x-kole::form back>`.
+- `app-shell`: a long name or e-mail in the top bar profile and in the account
+  menu header ends with an ellipsis (the full text is in the `title`); the
+  profile button is at most 17rem wide and the account menu, 22rem.
+
 ## 1.2.0
 
 - Page loading: when the next page takes more than 200 ms, kole.js shows the

@@ -1,402 +1,471 @@
 /* ============================================================
-   celke/kole-laravel — comportamento dos componentes Blade.
+   celke/kole-laravel — behavior of the Blade components.
 
-   - Sem dependência (nem Alpine): convive com Alpine, Livewire e HTMX.
-   - Eventos delegados no document: vale também para HTML que chega depois.
-   - Sem eval, sem innerHTML com dado, sem style inline em atributo: texto
-     entra por textContent e posição por CSSOM, então roda com CSP estrita.
-   - Mesmas chaves do kole-react no localStorage (lp-preferencias,
-     lp-sidebar-expandida): a escolha vale nas páginas Blade e nas Inertia.
+   - No dependency (not even Alpine): lives with Alpine, Livewire and HTMX.
+   - Events delegated on the document: also works for HTML that arrives later.
+   - No eval, no innerHTML with data, no inline style attribute: text goes in
+     through textContent and position through CSSOM, so it runs with a strict CSP.
+   - Same localStorage keys as kole-react (kl-preferences,
+     kl-sidebar-expanded): the choice holds on Blade and Inertia pages.
 
-   Uso: import '../../vendor/celke/kole-laravel/resources/js/kole.js';
-   A API fica em window.Kole (toast, confirmar, abrirDialogo…).
+   Usage: import '../../vendor/celke/kole-laravel/resources/js/kole.js';
+   The API lives in window.Kole (toast, confirm, openDialog…).
    ============================================================ */
 
-const CHAVE_PREFERENCIAS = 'lp-preferencias';
-const CHAVE_SIDEBAR = 'lp-sidebar-expandida';
-const TEMAS = { claro: 'light', escuro: 'dark', sistema: 'system' };
-const DENSIDADES = { compacta: 'density-compact', confortavel: 'density-comfortable', espacosa: 'density-cozy' };
-const ROTULO_DENSIDADE = { compacta: 'Compacta', confortavel: 'Confortável', espacosa: 'Espaçosa' };
-const CONSULTA_ESCURO = '(prefers-color-scheme: dark)';
-const FOCAVEIS =
+const PREFERENCES_KEY = 'kl-preferences';
+/** 0.x key: read (and converted) while the 1.0 one doesn't exist. */
+const OLD_PREFERENCES_KEY = 'lp-preferencias';
+/** 0.x values (theme, density) → 1.0. */
+const OLD_VALUES = {
+  claro: 'light', escuro: 'dark', sistema: 'system', compacta: 'compact', confortavel: 'comfortable', espacosa: 'spacious',
+  pri: 'primary', ok: 'success', warn: 'warning', err: 'danger', destaque: 'accent', neutra: 'neutral',
+  cima: 'top', baixo: 'bottom', direita: 'right', esquerda: 'left',
+};
+/** 0.x option names of Kole.toast() / Kole.confirm() → 1.0. */
+const OLD_OPTIONS = { titulo: 'title', mensagem: 'message', detalhe: 'detail', duracao: 'duration', severidade: 'severity', rotuloAceitar: 'acceptLabel', rotuloRecusar: 'rejectLabel' };
+const SIDEBAR_KEY = 'kl-sidebar-expanded';
+const THEMES = { light: 'light', dark: 'dark', system: 'system' };
+const DENSITIES = { compact: 'density-compact', comfortable: 'density-comfortable', spacious: 'density-cozy' };
+const DARK_QUERY = '(prefers-color-scheme: dark)';
+const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+import { startComponentEvents, startComponents } from './components.js';
+import { startFieldEvents, startFields } from './fields.js';
+import { startWidgetEvents, startWidgets } from './widgets.js';
+import { startBoardEvents, startBoards } from './board.js';
+import { startKanbanEvents, startKanbans } from './kanban.js';
+import { startChartEvents, startCharts } from './charts.js';
+import { addMessage, setGenerating, startChatEvents, startChats, updateMessage } from './chat.js';
+import { calendarApi, startCalendarEvents, startCalendars } from './calendar.js';
+import { formatVideoTime, startCourseEvents, startCourses } from './courses.js';
+import { msg } from './messages.js';
 
 const doc = document;
 const html = doc.documentElement;
 
-function midia(consulta) {
+function media(query) {
   try {
-    return window.matchMedia(consulta);
+    return window.matchMedia(query);
   } catch {
     return { matches: false, addEventListener() {} };
   }
 }
 
-function lerArmazenado(chave) {
+function readStored(key) {
   try {
-    return localStorage.getItem(chave);
+    return localStorage.getItem(key);
   } catch {
     return null;
   }
 }
 
-function gravarArmazenado(chave, valor) {
+/** What is saved, in the 1.0 format (accepts the 0.x one: `{ tema, densidade }` in Portuguese). */
+function readPreferences() {
+  let raw = {};
   try {
-    localStorage.setItem(chave, valor);
+    raw = JSON.parse(readStored(PREFERENCES_KEY) || readStored(OLD_PREFERENCES_KEY) || '{}') || {};
   } catch {
-    /* navegação privada: segue sem lembrar */
+    raw = {};
+  }
+  const out = { ...raw };
+  delete out.tema;
+  delete out.densidade;
+  delete out.idioma;
+  const theme = raw.theme ?? raw.tema;
+  const density = raw.density ?? raw.densidade;
+  const language = raw.language ?? raw.idioma;
+  if (theme) out.theme = OLD_VALUES[theme] ?? theme;
+  if (density) out.density = OLD_VALUES[density] ?? density;
+  if (language) out.language = language;
+  return out;
+}
+
+/** Options in the 0.x format (titulo, severidade: 'err'…) are read too. */
+function legacyOptions(options = {}) {
+  const out = { ...options };
+  for (const [old, name] of Object.entries(OLD_OPTIONS)) if (out[name] === undefined && out[old] !== undefined) out[name] = out[old];
+  if (out.severity) out.severity = OLD_VALUES[out.severity] ?? out.severity;
+  return out;
+}
+
+function removeStored(key) {
+  try {
+    localStorage.removeItem(key);
+  } catch {
+    /* private browsing */
   }
 }
 
-function normalizar(texto) {
-  return String(texto)
+function writeStored(key, value) {
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    /* private browsing: goes on without remembering */
+  }
+}
+
+function normalize(text) {
+  return String(text)
     .normalize('NFD')
     .replace(/[̀-ͯ]/g, '')
     .toLowerCase();
 }
 
 /* ============================================================
-   Preferências: tema e densidade
+   Preferences: theme and density
    ============================================================ */
 const prefs = {
-  tema: 'sistema',
-  densidade: 'confortavel',
-  sistemaEscuro: midia(CONSULTA_ESCURO),
+  theme: 'system',
+  density: 'comfortable',
+  systemDark: media(DARK_QUERY),
 
-  iniciar() {
-    let salvo = {};
-    try {
-      salvo = JSON.parse(lerArmazenado(CHAVE_PREFERENCIAS) || '{}') || {};
-    } catch {
-      salvo = {};
-    }
-    const atributoTema = Object.keys(TEMAS).find((t) => TEMAS[t] === html.getAttribute('data-theme'));
-    this.tema = TEMAS[salvo.tema] ? salvo.tema : atributoTema || 'sistema';
-    const classeAtual = Object.keys(DENSIDADES).find((d) => html.classList.contains(DENSIDADES[d]));
-    this.densidade = DENSIDADES[salvo.densidade] ? salvo.densidade : classeAtual || 'confortavel';
-    this.sistemaEscuro.addEventListener('change', () => this.tema === 'sistema' && this.aplicar());
-    this.aplicar();
+  start() {
+    const saved = readPreferences();
+    const themeAttribute = html.getAttribute('data-theme');
+    this.theme = THEMES[saved.theme] ? saved.theme : THEMES[themeAttribute] ? themeAttribute : 'system';
+    const currentClass = Object.keys(DENSITIES).find((d) => html.classList.contains(DENSITIES[d]));
+    this.density = DENSITIES[saved.density] ? saved.density : currentClass || 'comfortable';
+    this.systemDark.addEventListener('change', () => this.theme === 'system' && this.apply());
+    this.apply();
   },
 
-  escuro() {
-    return this.tema === 'escuro' || (this.tema === 'sistema' && this.sistemaEscuro.matches);
+  dark() {
+    return this.theme === 'dark' || (this.theme === 'system' && this.systemDark.matches);
   },
 
-  aplicar() {
-    html.setAttribute('data-theme', TEMAS[this.tema]);
-    html.toggleAttribute('data-lp-escuro', this.escuro());
-    // a densidade vai no <html> (script inicial) e no <body> (como o ProvedorUi)
+  apply() {
+    html.setAttribute('data-theme', THEMES[this.theme]);
+    html.toggleAttribute('data-kl-dark', this.dark());
+    // density goes on <html> (initial script) and on <body> (like the UiProvider)
     for (const el of [html, doc.body]) {
       if (!el) continue;
-      Object.values(DENSIDADES).forEach((c) => el.classList.remove(c));
-      el.classList.add(DENSIDADES[this.densidade]);
+      Object.values(DENSITIES).forEach((c) => el.classList.remove(c));
+      el.classList.add(DENSITIES[this.density]);
     }
-    this.atualizarControles();
+    this.updateControls();
   },
 
-  gravar() {
-    gravarArmazenado(CHAVE_PREFERENCIAS, JSON.stringify({ tema: this.tema, densidade: this.densidade }));
-    this.aplicar();
+  save() {
+    // keeps what kole-react saves in the same key (the language) and drops the 0.x key
+    writeStored(PREFERENCES_KEY, JSON.stringify({ ...readPreferences(), theme: this.theme, density: this.density }));
+    removeStored(OLD_PREFERENCES_KEY);
+    this.apply();
   },
 
-  definirTema(tema) {
-    if (!TEMAS[tema]) return;
-    this.tema = tema;
-    this.gravar();
+  setTheme(theme) {
+    theme = OLD_VALUES[theme] ?? theme;
+    if (!THEMES[theme]) return;
+    this.theme = theme;
+    this.save();
   },
 
-  // como no kole-react: alterna o que está na tela (no `sistema`, vai para o oposto)
-  alternarTema() {
-    this.definirTema(this.escuro() ? 'claro' : 'escuro');
+  // like kole-react: toggles what is on screen (on `system`, goes to the opposite)
+  toggleTheme() {
+    this.setTheme(this.dark() ? 'light' : 'dark');
   },
 
-  definirDensidade(densidade) {
-    if (!DENSIDADES[densidade]) return;
-    this.densidade = densidade;
-    this.gravar();
+  setDensity(density) {
+    density = OLD_VALUES[density] ?? density;
+    if (!DENSITIES[density]) return;
+    this.density = density;
+    this.save();
   },
 
-  atualizarControles() {
-    const rotulo = this.escuro() ? 'Tema claro' : 'Tema escuro';
-    doc.querySelectorAll('[data-lp-tema-alternar]').forEach((b) => {
-      b.setAttribute('aria-label', rotulo);
-      if (b.hasAttribute('data-lp-dica')) b.setAttribute('data-lp-dica', rotulo);
-      b.querySelectorAll('[data-lp-tema-rotulo]').forEach((s) => (s.textContent = rotulo));
+  updateControls() {
+    const label = this.dark() ? msg('lightTheme') : msg('darkTheme');
+    doc.querySelectorAll('[data-kl-theme-toggle]').forEach((b) => {
+      b.setAttribute('aria-label', label);
+      if (b.hasAttribute('data-kl-tooltip')) b.setAttribute('data-kl-tooltip', label);
+      b.querySelectorAll('[data-kl-theme-label]').forEach((s) => (s.textContent = label));
     });
-    doc.querySelectorAll('[data-lp-densidade]').forEach((b) => {
-      b.setAttribute('aria-pressed', String(b.getAttribute('data-lp-densidade') === this.densidade));
-      b.classList.toggle('lp-active', b.getAttribute('data-lp-densidade') === this.densidade);
+    doc.querySelectorAll('[data-kl-density]').forEach((b) => {
+      b.setAttribute('aria-pressed', String(b.getAttribute('data-kl-density') === this.density));
+      b.classList.toggle('kl-active', b.getAttribute('data-kl-density') === this.density);
     });
-    doc.querySelectorAll('[data-lp-densidade-gatilho]').forEach((b) => {
-      const rot = `Densidade: ${ROTULO_DENSIDADE[this.densidade]}`;
-      b.setAttribute('aria-label', rot);
-      b.setAttribute('data-lp-dica', rot);
-      b.querySelectorAll('[data-lp-densidade-ic]').forEach((ic) => {
-        ic.hidden = ic.getAttribute('data-lp-densidade-ic') !== this.densidade;
+    doc.querySelectorAll('[data-kl-density-trigger]').forEach((b) => {
+      const label = msg('density', { name: msg(this.density) });
+      b.setAttribute('aria-label', label);
+      b.setAttribute('data-kl-tooltip', label);
+      b.querySelectorAll('[data-kl-density-icon]').forEach((ic) => {
+        ic.hidden = ic.getAttribute('data-kl-density-icon') !== this.density;
       });
     });
   },
 };
 
 /* ============================================================
-   Menus suspensos da topbar (densidade, sino, usuário…)
+   Topbar dropdown menus (density, bell, user…)
    ============================================================ */
 const menus = {
-  aberto: null,
+  current: null,
 
-  alternar(botao) {
-    const wrap = botao.closest('[data-lp-menu]');
+  toggle(buttonNode) {
+    const wrap = buttonNode.closest('[data-kl-menu]');
     if (!wrap) return;
-    if (this.aberto === wrap) this.fechar();
+    if (this.current === wrap) this.close();
     else {
-      this.fechar();
-      this.abrir(wrap);
+      this.close();
+      this.open(wrap);
     }
   },
 
-  abrir(wrap) {
-    const botao = wrap.querySelector('[data-lp-menu-botao]');
-    const painel = wrap.querySelector('[data-lp-menu-painel]');
-    if (!botao || !painel) return;
-    painel.hidden = false;
-    botao.setAttribute('aria-expanded', 'true');
-    botao.classList.add('lp-menu-open');
-    botao.querySelector('.lp-profile-caret')?.classList.add('lp-caret-open');
-    this.aberto = wrap;
+  open(wrap) {
+    const buttonNode = wrap.querySelector('[data-kl-menu-button]');
+    const panel = wrap.querySelector('[data-kl-menu-panel]');
+    if (!buttonNode || !panel) return;
+    panel.hidden = false;
+    buttonNode.setAttribute('aria-expanded', 'true');
+    buttonNode.classList.add('kl-menu-open');
+    buttonNode.querySelector('.kl-profile-caret')?.classList.add('kl-caret-open');
+    this.current = wrap;
   },
 
-  fechar() {
-    const wrap = this.aberto;
+  close() {
+    const wrap = this.current;
     if (!wrap) return;
-    const botao = wrap.querySelector('[data-lp-menu-botao]');
-    const painel = wrap.querySelector('[data-lp-menu-painel]');
-    if (painel) painel.hidden = true;
-    if (botao) {
-      botao.setAttribute('aria-expanded', 'false');
-      botao.classList.remove('lp-menu-open');
-      botao.querySelector('.lp-profile-caret')?.classList.remove('lp-caret-open');
+    const buttonNode = wrap.querySelector('[data-kl-menu-button]');
+    const panel = wrap.querySelector('[data-kl-menu-panel]');
+    if (panel) panel.hidden = true;
+    if (buttonNode) {
+      buttonNode.setAttribute('aria-expanded', 'false');
+      buttonNode.classList.remove('kl-menu-open');
+      buttonNode.querySelector('.kl-profile-caret')?.classList.remove('kl-caret-open');
     }
-    this.aberto = null;
+    this.current = null;
   },
 };
 
 /* ============================================================
-   Estrutura: sidebar, grupos do menu, painel lateral
+   App shell: sidebar, menu groups, side panel
    ============================================================ */
-const estrutura = {
-  estreito: midia('(max-width: 64rem)'),
-  movel: midia('(max-width: 48rem)'),
-  asideAberto: null,
+const appShell = {
+  narrow: media('(max-width: 64rem)'),
+  mobile: media('(max-width: 48rem)'),
+  openAside: null,
 
   layouts() {
-    return doc.querySelectorAll('.lp-layout[data-lp-estrutura]');
+    return doc.querySelectorAll('.kl-layout[data-kl-app-shell]');
   },
 
-  iniciar() {
-    const sincronizar = () => this.layouts().forEach((l) => this.medir(l));
-    this.estreito.addEventListener('change', sincronizar);
-    this.movel.addEventListener('change', sincronizar);
-    // o grupo da página atual já vem aberto do servidor (e a pessoa ainda pode fechar)
-    this.layouts().forEach((l) => this.medir(l, true));
+  start() {
+    const sync = () => this.layouts().forEach((l) => this.measure(l));
+    this.narrow.addEventListener('change', sync);
+    this.mobile.addEventListener('change', sync);
+    // the current page's group already comes open from the server (and the person can still close it)
+    this.layouts().forEach((l) => {
+      this.measure(l, true);
+      this.watchFooter(l);
+    });
   },
 
-  medir(layout, inicial = false) {
-    const estreito = this.estreito.matches;
-    layout.classList.toggle('lp-vp-narrow', estreito);
-    layout.classList.toggle('lp-vp-mobile', this.movel.matches);
-    // telas estreitas nascem (e voltam) recolhidas; largas voltam ao que foi lembrado
-    if (estreito) this.definir(layout, false, false);
-    else if (!inicial) this.definir(layout, lerArmazenado(CHAVE_SIDEBAR) !== '0', false);
-    else this.atualizarBotoes(layout);
+  // the footer's height in --footer-h (same as kole-react's AppShell): full-height pages (form,
+  // page tabs) leave room for it, otherwise the content scrolls by the footer's height
+  watchFooter(layout) {
+    const footer = layout.querySelector('.kl-main > .kl-footer');
+    if (!footer || typeof ResizeObserver === 'undefined') return;
+    const paint = () => footer.parentElement.style.setProperty('--footer-h', `${footer.offsetHeight}px`);
+    paint();
+    new ResizeObserver(paint).observe(footer);
   },
 
-  expandida(layout) {
-    return layout.classList.contains('lp-sidebar-expanded');
+  measure(layout, initial = false) {
+    const narrow = this.narrow.matches;
+    layout.classList.toggle('kl-vp-narrow', narrow);
+    layout.classList.toggle('kl-vp-mobile', this.mobile.matches);
+    // narrow screens start (and come back) collapsed; wide ones go back to what was remembered
+    if (narrow) this.set(layout, false, false);
+    else if (!initial) this.set(layout, readStored(SIDEBAR_KEY) !== '0', false);
+    else this.updateButtons(layout);
   },
 
-  definir(layout, expandida, lembrar = true) {
-    layout.classList.toggle('lp-sidebar-expanded', expandida);
-    if (lembrar && !this.estreito.matches) gravarArmazenado(CHAVE_SIDEBAR, expandida ? '1' : '0');
-    if (expandida) this.fecharAside();
-    this.atualizarBotoes(layout);
+  expanded(layout) {
+    return layout.classList.contains('kl-sidebar-expanded');
   },
 
-  alternar(layout) {
-    this.definir(layout, !this.expandida(layout));
+  set(layout, expanded, remember = true) {
+    layout.classList.toggle('kl-sidebar-expanded', expanded);
+    if (remember && !this.narrow.matches) writeStored(SIDEBAR_KEY, expanded ? '1' : '0');
+    if (expanded) this.closeAside();
+    this.updateButtons(layout);
   },
 
-  atualizarBotoes(layout) {
-    const expandida = this.expandida(layout);
-    layout.querySelectorAll('[data-lp-sidebar-alternar]').forEach((b) => {
-      b.setAttribute('aria-expanded', String(expandida));
-      if (b.classList.contains('lp-ham')) {
-        const rot = expandida ? 'Recolher menu' : 'Expandir menu';
-        b.setAttribute('aria-label', rot);
-        b.setAttribute('data-lp-dica', rot);
+  toggle(layout) {
+    this.set(layout, !this.expanded(layout));
+  },
+
+  updateButtons(layout) {
+    const expanded = this.expanded(layout);
+    layout.querySelectorAll('[data-kl-sidebar-toggle]').forEach((b) => {
+      b.setAttribute('aria-expanded', String(expanded));
+      if (b.classList.contains('kl-ham')) {
+        const label = expanded ? msg('collapseMenu') : msg('expandMenu');
+        b.setAttribute('aria-label', label);
+        b.setAttribute('data-kl-tooltip', label);
       }
     });
-    // recolhida, o grupo não fica "aberto" (abre o painel lateral); ao expandir, volta como estava
-    layout.querySelectorAll('.lp-sidebar-items > .lp-nav-group').forEach((g) => {
-      if (!expandida && g.classList.contains('lp-grupo-aberto')) {
-        g.dataset.lpAberto = '1';
-        this.abrirGrupo(g, false);
-      } else if (expandida && g.dataset.lpAberto === '1') {
-        delete g.dataset.lpAberto;
-        this.abrirGrupo(g, true);
+    // collapsed, the group isn't "open" (it opens the side panel); on expanding, it goes back as it was
+    layout.querySelectorAll('.kl-sidebar-items > .kl-nav-group').forEach((g) => {
+      if (!expanded && g.classList.contains('kl-group-open')) {
+        g.dataset.klOpened = '1';
+        this.openGroup(g, false);
+      } else if (expanded && g.dataset.klOpened === '1') {
+        delete g.dataset.klOpened;
+        this.openGroup(g, true);
       }
     });
-    // item sem texto visível (sidebar recolhida) ganha a dica com o rótulo
-    layout.querySelectorAll('.lp-sidebar-items > .lp-nav-it[data-lp-rotulo]').forEach((a) => {
-      if (expandida) a.removeAttribute('data-lp-dica');
-      else a.setAttribute('data-lp-dica', a.getAttribute('data-lp-rotulo'));
+    // an item with no visible text (collapsed sidebar) gets the label as a tooltip
+    layout.querySelectorAll('.kl-sidebar-items > .kl-nav-item[data-kl-label]').forEach((a) => {
+      if (expanded) a.removeAttribute('data-kl-tooltip');
+      else a.setAttribute('data-kl-tooltip', a.getAttribute('data-kl-label'));
     });
   },
 
-  abrirGrupo(grupo, aberto) {
-    grupo.classList.toggle('lp-grupo-aberto', aberto);
-    grupo.querySelector(':scope > .lp-nav-parent')?.setAttribute('aria-expanded', String(aberto));
+  openGroup(group, open) {
+    group.classList.toggle('kl-group-open', open);
+    group.querySelector(':scope > .kl-nav-parent')?.setAttribute('aria-expanded', String(open));
   },
 
-  abrirSubgrupo(grupo, aberto) {
-    grupo.classList.toggle('lp-sub-open', aberto);
-    grupo.querySelector(':scope > .lp-nav-sub-parent')?.setAttribute('aria-expanded', String(aberto));
+  openSubgroup(group, open) {
+    group.classList.toggle('kl-sub-open', open);
+    group.querySelector(':scope > .kl-nav-sub-parent')?.setAttribute('aria-expanded', String(open));
   },
 
-  // clique num grupo: sanfona com a sidebar aberta, painel lateral recolhida
-  clicarGrupo(botao) {
-    const grupo = botao.closest('.lp-nav-group');
-    const layout = botao.closest('.lp-layout');
-    if (!grupo || !layout) return;
-    if (this.expandida(layout)) {
-      this.abrirGrupo(grupo, !grupo.classList.contains('lp-grupo-aberto'));
+  // click on a group: accordion with the sidebar open, side panel when collapsed
+  clickGroup(buttonNode) {
+    const group = buttonNode.closest('.kl-nav-group');
+    const layout = buttonNode.closest('.kl-layout');
+    if (!group || !layout) return;
+    if (this.expanded(layout)) {
+      this.openGroup(group, !group.classList.contains('kl-group-open'));
       return;
     }
-    const id = botao.getAttribute('data-lp-grupo');
-    const aside = layout.querySelector(`.lp-sidebar-aside[data-lp-aside="${CSS.escape(id)}"]`);
+    const id = buttonNode.getAttribute('data-kl-group');
+    const aside = layout.querySelector(`.kl-sidebar-aside[data-kl-aside="${CSS.escape(id)}"]`);
     if (!aside) return;
-    if (this.asideAberto === aside) {
-      this.fecharAside();
+    if (this.openAside === aside) {
+      this.closeAside();
       return;
     }
-    this.fecharAside();
-    const topo = botao.getBoundingClientRect().top;
-    aside.style.setProperty('--aside-topo', `${Math.max(8, Math.min(topo, window.innerHeight - 320))}px`);
+    this.closeAside();
+    const top = buttonNode.getBoundingClientRect().top;
+    aside.style.setProperty('--aside-topo', `${Math.max(8, Math.min(top, window.innerHeight - 320))}px`);
     aside.hidden = false;
-    grupo.classList.add('lp-aside-on');
-    botao.setAttribute('aria-expanded', 'true');
-    this.asideAberto = aside;
+    group.classList.add('kl-aside-on');
+    buttonNode.setAttribute('aria-expanded', 'true');
+    this.openAside = aside;
   },
 
-  fecharAside() {
-    const aside = this.asideAberto;
+  closeAside() {
+    const aside = this.openAside;
     if (!aside) return;
     aside.hidden = true;
-    const layout = aside.closest('.lp-layout');
-    const id = aside.getAttribute('data-lp-aside');
-    const botao = layout?.querySelector(`[data-lp-grupo="${CSS.escape(id)}"]`);
-    botao?.setAttribute('aria-expanded', 'false');
-    botao?.closest('.lp-nav-group')?.classList.remove('lp-aside-on');
-    this.asideAberto = null;
+    const layout = aside.closest('.kl-layout');
+    const id = aside.getAttribute('data-kl-aside');
+    const buttonNode = layout?.querySelector(`[data-kl-group="${CSS.escape(id)}"]`);
+    buttonNode?.setAttribute('aria-expanded', 'false');
+    buttonNode?.closest('.kl-nav-group')?.classList.remove('kl-aside-on');
+    this.openAside = null;
   },
 };
 
 /* ============================================================
-   Busca do menu (topbar)
+   Menu search (topbar)
    ============================================================ */
-const busca = {
+const search = {
   MAX: 8,
 
-  raiz(el) {
-    return el.closest('[data-lp-busca]');
+  root(el) {
+    return el.closest('[data-kl-search]');
   },
 
-  abrir(raiz) {
-    const painel = raiz.querySelector('.lp-pb-painel');
-    if (painel) painel.hidden = false;
-    raiz.querySelector('.lp-pb-input')?.setAttribute('aria-expanded', 'true');
+  open(root) {
+    const panel = root.querySelector('.kl-cmd-palette-panel');
+    if (panel) panel.hidden = false;
+    root.querySelector('.kl-cmd-palette-input')?.setAttribute('aria-expanded', 'true');
   },
 
-  fechar(raiz) {
-    const painel = raiz.querySelector('.lp-pb-painel');
-    if (painel) painel.hidden = true;
-    raiz.querySelector('.lp-pb-input')?.setAttribute('aria-expanded', 'false');
-    raiz.dataset.lpAtivo = '-1';
+  close(root) {
+    const panel = root.querySelector('.kl-cmd-palette-panel');
+    if (panel) panel.hidden = true;
+    root.querySelector('.kl-cmd-palette-input')?.setAttribute('aria-expanded', 'false');
+    root.dataset.klActive = '-1';
   },
 
-  filtrar(raiz) {
-    const input = raiz.querySelector('.lp-pb-input');
-    const lista = raiz.querySelector('[data-lp-busca-resultados]');
-    const modelo = raiz.querySelector('template[data-lp-busca-itens]');
-    const status = raiz.querySelector('[data-lp-busca-status]');
-    if (!input || !lista || !modelo) return;
-    const termo = normalizar(input.value.trim());
-    lista.replaceChildren();
-    raiz.dataset.lpAtivo = '-1';
+  filter(root) {
+    const input = root.querySelector('.kl-cmd-palette-input');
+    const list = root.querySelector('[data-kl-search-results]');
+    const template = root.querySelector('template[data-kl-search-items]');
+    const status = root.querySelector('[data-kl-search-status]');
+    if (!input || !list || !template) return;
+    const term = normalize(input.value.trim());
+    list.replaceChildren();
+    root.dataset.klActive = '-1';
 
-    if (!termo) {
-      lista.append(this.dica(raiz.querySelector('template[data-lp-busca-vazio]')));
+    if (!term) {
+      list.append(this.tooltip(root.querySelector('template[data-kl-search-empty]')));
       if (status) status.textContent = '';
       return;
     }
-    const casam = [...modelo.content.querySelectorAll('.lp-pb-item')].filter((a) =>
-      normalizar(a.getAttribute('data-lp-texto') || '').includes(termo),
+    const matching = [...template.content.querySelectorAll('.kl-cmd-palette-item')].filter((a) =>
+      normalize(a.getAttribute('data-kl-text') || '').includes(term),
     );
-    if (status) status.textContent = `${casam.length} item(ns) de menu encontrado(s)`;
-    if (!casam.length) {
+    if (status) status.textContent = msg('searchFound', { n: matching.length });
+    if (!matching.length) {
       const p = doc.createElement('p');
-      p.className = 'lp-pb-hint';
-      p.textContent = 'Nenhum item de menu encontrado.';
-      lista.append(p);
+      p.className = 'kl-cmd-palette-hint';
+      p.textContent = msg('searchNothing');
+      list.append(p);
       return;
     }
-    const titulo = doc.createElement('div');
-    titulo.className = 'lp-pb-ttl';
-    titulo.textContent = 'Menu';
-    lista.append(titulo, ...casam.slice(0, this.MAX).map((a) => a.cloneNode(true)));
-    if (casam.length > this.MAX) {
+    const title = doc.createElement('div');
+    title.className = 'kl-cmd-palette-title';
+    title.textContent = msg('searchMenu');
+    list.append(title, ...matching.slice(0, this.MAX).map((a) => a.cloneNode(true)));
+    if (matching.length > this.MAX) {
       const p = doc.createElement('p');
-      p.className = 'lp-pb-hint';
-      p.textContent = `…e mais ${casam.length - this.MAX} itens no menu`;
-      lista.append(p);
+      p.className = 'kl-cmd-palette-hint';
+      p.textContent = msg('searchOverflow', { n: matching.length - this.MAX });
+      list.append(p);
     }
   },
 
-  dica(modelo) {
-    return modelo ? modelo.content.cloneNode(true) : doc.createDocumentFragment();
+  tooltip(template) {
+    return template ? template.content.cloneNode(true) : doc.createDocumentFragment();
   },
 
-  mover(raiz, passo) {
-    const opcoes = [...raiz.querySelectorAll('[data-lp-busca-resultados] .lp-pb-item')];
-    if (!opcoes.length) return;
-    let ativo = Number(raiz.dataset.lpAtivo ?? -1) + passo;
-    if (ativo < 0) ativo = opcoes.length - 1;
-    if (ativo >= opcoes.length) ativo = 0;
-    raiz.dataset.lpAtivo = String(ativo);
-    opcoes.forEach((o, i) => o.classList.toggle('is-ativa', i === ativo));
-    opcoes[ativo].scrollIntoView({ block: 'nearest' });
+  move(root, step) {
+    const options = [...root.querySelectorAll('[data-kl-search-results] .kl-cmd-palette-item')];
+    if (!options.length) return;
+    let active = Number(root.dataset.klActive ?? -1) + step;
+    if (active < 0) active = options.length - 1;
+    if (active >= options.length) active = 0;
+    root.dataset.klActive = String(active);
+    options.forEach((o, i) => o.classList.toggle('is-active', i === active));
+    options[active].scrollIntoView({ block: 'nearest' });
   },
 
-  teclar(e, input) {
-    const raiz = this.raiz(input);
-    if (!raiz) return;
+  keyDown(e, input) {
+    const root = this.root(input);
+    if (!root) return;
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault();
-      this.abrir(raiz);
-      this.mover(raiz, e.key === 'ArrowDown' ? 1 : -1);
+      this.open(root);
+      this.move(root, e.key === 'ArrowDown' ? 1 : -1);
     } else if (e.key === 'Enter') {
-      const ativo = raiz.querySelectorAll('[data-lp-busca-resultados] .lp-pb-item')[Number(raiz.dataset.lpAtivo ?? -1)];
-      if (ativo) {
+      const active = root.querySelectorAll('[data-kl-search-results] .kl-cmd-palette-item')[Number(root.dataset.klActive ?? -1)];
+      if (active) {
         e.preventDefault();
-        ativo.click();
-      } else if (!raiz.matches('form')) {
-        e.preventDefault(); // sem busca global: Enter não faz nada
+        active.click();
+      } else if (!root.matches('form')) {
+        e.preventDefault(); // no global search: Enter does nothing
       }
     } else if (e.key === 'Escape') {
       if (input.value) {
         input.value = '';
-        this.filtrar(raiz);
+        this.filter(root);
       } else {
-        this.fechar(raiz);
+        this.close(root);
         input.blur();
       }
     }
@@ -404,495 +473,550 @@ const busca = {
 };
 
 /* ============================================================
-   Dica (tooltip): [data-lp-dica="texto"] [data-lp-dica-posicao]
+   Dica (tooltip): [data-kl-tooltip="texto"] [data-kl-tooltip-position]
    ============================================================ */
-const dica = {
+const tooltip = {
   el: null,
-  alvo: null,
+  target: null,
   timer: 0,
 
-  agendar(alvo, imediato) {
+  schedule(target, immediate) {
     window.clearTimeout(this.timer);
-    const atraso = imediato ? 0 : Number(alvo.getAttribute('data-lp-dica-atraso') || 350);
-    this.timer = window.setTimeout(() => this.mostrar(alvo), atraso);
+    const delay = immediate ? 0 : Number(target.getAttribute('data-kl-tooltip-delay') || 350);
+    this.timer = window.setTimeout(() => this.show(target), delay);
   },
 
-  mostrar(alvo) {
-    const texto = alvo.getAttribute('data-lp-dica');
-    if (!texto || !alvo.isConnected) return;
-    this.esconder();
-    const r = alvo.getBoundingClientRect();
-    let lado = alvo.getAttribute('data-lp-dica-posicao') || 'cima';
-    if (lado === 'cima' && r.top < 48) lado = 'baixo';
-    else if (lado === 'baixo' && window.innerHeight - r.bottom < 48) lado = 'cima';
-    else if (lado === 'direita' && window.innerWidth - r.right < 160) lado = 'esquerda';
-    else if (lado === 'esquerda' && r.left < 160) lado = 'direita';
+  show(target) {
+    const text = target.getAttribute('data-kl-tooltip');
+    if (!text || !target.isConnected) return;
+    this.hide();
+    const r = target.getBoundingClientRect();
+    const attribute = target.getAttribute('data-kl-tooltip-position') || 'top';
+    let side = OLD_VALUES[attribute] ?? attribute;
+    if (side === 'top' && r.top < 48) side = 'bottom';
+    else if (side === 'bottom' && window.innerHeight - r.bottom < 48) side = 'top';
+    else if (side === 'right' && window.innerWidth - r.right < 160) side = 'left';
+    else if (side === 'left' && r.left < 160) side = 'right';
     const cx = r.left + r.width / 2;
     const cy = r.top + r.height / 2;
     const pos = {
-      cima: [r.top - 6, cx],
-      baixo: [r.bottom + 6, cx],
-      direita: [cy, r.right + 6],
-      esquerda: [cy, r.left - 6],
-    }[lado];
+      top: [r.top - 6, cx],
+      bottom: [r.bottom + 6, cx],
+      right: [cy, r.right + 6],
+      left: [cy, r.left - 6],
+    }[side];
 
     const el = doc.createElement('div');
-    el.className = `lp-dica lp-dica--${lado}`;
+    el.className = `kl-tooltip kl-tooltip--${side}`;
     el.setAttribute('aria-hidden', 'true');
-    el.textContent = texto;
+    el.textContent = text;
     el.style.top = `${pos[0]}px`;
     el.style.left = `${pos[1]}px`;
     doc.body.append(el);
     this.el = el;
-    this.alvo = alvo;
+    this.target = target;
   },
 
-  esconder() {
+  hide() {
     window.clearTimeout(this.timer);
     this.el?.remove();
     this.el = null;
-    this.alvo = null;
+    this.target = null;
   },
 };
 
 /* ============================================================
-   Diálogos: <x-kole::dialogo id="…"> + [data-lp-abrir="…"] / [data-lp-fechar]
+   Dialogs: <x-kole::dialog id="…"> + [data-kl-open="…"] / [data-kl-close]
    ============================================================ */
-const dialogos = {
-  pilha: [],
+const dialogs = {
+  stack: [],
 
-  abrir(id, origem = doc.activeElement) {
-    const mascara = typeof id === 'string' ? doc.getElementById(id) : id;
-    if (!mascara || !mascara.matches('.lp-sobre') || this.pilha.some((p) => p.mascara === mascara)) return;
-    mascara.hidden = false;
-    this.pilha.push({ mascara, origem });
+  open(id, origin = doc.activeElement) {
+    const mask = typeof id === 'string' ? doc.getElementById(id) : id;
+    if (!mask || !mask.matches('.kl-overlay') || this.stack.some((p) => p.mask === mask)) return;
+    mask.hidden = false;
+    this.stack.push({ mask, origin });
     doc.body.style.overflow = 'hidden';
-    const painel = mascara.querySelector('[role="dialog"], [role="alertdialog"]');
-    const alvo =
-      painel?.querySelector('[data-foco-inicial]') ||
-      painel?.querySelector(FOCAVEIS.split(',').map((s) => `.lp-dlg-corpo ${s}`).join(',')) ||
-      painel;
-    alvo?.focus();
-    mascara.dispatchEvent(new CustomEvent('kole:aberto', { bubbles: true }));
+    const panel = mask.querySelector('[role="dialog"], [role="alertdialog"]');
+    const target =
+      panel?.querySelector('[data-foco-inicial]') ||
+      panel?.querySelector(FOCUSABLE.split(',').map((s) => `.kl-dialog-body ${s}`).join(',')) ||
+      panel;
+    target?.focus();
+    mask.dispatchEvent(new CustomEvent('kole:aberto', { bubbles: true }));
   },
 
-  fechar(mascara = this.pilha[this.pilha.length - 1]?.mascara) {
-    const i = this.pilha.findIndex((p) => p.mascara === mascara);
+  close(mask = this.stack[this.stack.length - 1]?.mask) {
+    const i = this.stack.findIndex((p) => p.mask === mask);
     if (i < 0) return;
-    const [{ origem }] = this.pilha.splice(i, 1);
-    mascara.hidden = true;
-    if (!this.pilha.length) doc.body.style.overflow = '';
-    if (origem && origem.isConnected) origem.focus?.();
-    mascara.dispatchEvent(new CustomEvent('kole:fechado', { bubbles: true }));
+    const [{ origin }] = this.stack.splice(i, 1);
+    mask.hidden = true;
+    if (!this.stack.length) doc.body.style.overflow = '';
+    if (origin && origin.isConnected) origin.focus?.();
+    mask.dispatchEvent(new CustomEvent('kole:fechado', { bubbles: true }));
   },
 
-  topo() {
-    return this.pilha[this.pilha.length - 1]?.mascara ?? null;
+  top() {
+    return this.stack[this.stack.length - 1]?.mask ?? null;
   },
 
-  dispensavel(mascara) {
-    return mascara.getAttribute('data-lp-dispensavel') !== 'false';
+  dismissible(mask) {
+    return mask.getAttribute('data-kl-dismissible') !== 'false';
   },
 
-  // Tab circula dentro do diálogo do topo
-  prender(e) {
-    const mascara = this.topo();
-    if (!mascara) return;
-    const focaveis = [...mascara.querySelectorAll(FOCAVEIS)].filter((el) => el.offsetParent !== null || el === doc.activeElement);
-    if (!focaveis.length) {
+  // Tab cycles inside the topmost dialog
+  trap(e) {
+    const mask = this.top();
+    if (!mask) return;
+    const focusables = [...mask.querySelectorAll(FOCUSABLE)].filter((el) => el.offsetParent !== null || el === doc.activeElement);
+    if (!focusables.length) {
       e.preventDefault();
       return;
     }
-    const primeiro = focaveis[0];
-    const ultimo = focaveis[focaveis.length - 1];
-    if (!mascara.contains(doc.activeElement)) {
+    const first = focusables[0];
+    const last = focusables[focusables.length - 1];
+    if (!mask.contains(doc.activeElement)) {
       e.preventDefault();
-      primeiro.focus();
-    } else if (e.shiftKey && doc.activeElement === primeiro) {
+      first.focus();
+    } else if (e.shiftKey && doc.activeElement === first) {
       e.preventDefault();
-      ultimo.focus();
-    } else if (!e.shiftKey && doc.activeElement === ultimo) {
+      last.focus();
+    } else if (!e.shiftKey && doc.activeElement === last) {
       e.preventDefault();
-      primeiro.focus();
+      first.focus();
     }
   },
 };
 
 /* ============================================================
-   Confirmação: [data-lp-confirmar="mensagem"] num <form> ou botão/link
+   Confirmation: [data-kl-confirm="message"] on a <form> or a button/link
    ============================================================ */
-const ICONE_CONF = { pri: 'info', ok: 'circle-check', info: 'info', warn: 'triangle-alert', err: 'trash-2', destaque: 'circle-alert' };
+const CONFIRM_ICON = { primary: 'info', success: 'circle-check', info: 'info', warning: 'triangle-alert', danger: 'trash-2', accent: 'circle-alert' };
 
-const confirmacao = {
-  liberado: new WeakSet(),
+const confirm = {
+  released: new WeakSet(),
 
   /**
-   * Abre a confirmação e devolve uma Promise<boolean>.
-   * opções: { titulo, mensagem, rotuloAceitar, rotuloRecusar, severidade }
+   * Opens the confirmation and returns a Promise<boolean>.
+   * options: { title, message, acceptLabel, rejectLabel, severity }
    */
-  perguntar(opcoes = {}) {
-    const mascara = doc.getElementById('lp-confirmacao');
-    if (!mascara) return Promise.resolve(window.confirm(opcoes.mensagem || opcoes.titulo || 'Confirmar?'));
-    const sev = ICONE_CONF[opcoes.severidade] ? opcoes.severidade : 'pri';
-    mascara.querySelector('[data-lp-conf-titulo]').textContent = opcoes.titulo || 'Confirmar?';
-    const msg = mascara.querySelector('[data-lp-conf-mensagem]');
-    msg.textContent = opcoes.mensagem || '';
-    msg.hidden = !opcoes.mensagem;
-    mascara.querySelector('[data-lp-conf-selo]').setAttribute('data-sev-conf', sev);
-    mascara.querySelectorAll('[data-lp-conf-ic]').forEach((ic) => {
-      ic.hidden = ic.getAttribute('data-lp-conf-ic') !== ICONE_CONF[sev];
+  ask(options = {}) {
+    const mask = doc.getElementById('kl-confirm');
+    options = legacyOptions(options);
+    if (!mask) return Promise.resolve(window.confirm(options.message || options.title || msg('confirmTitle')));
+    const sev = CONFIRM_ICON[options.severity] ? options.severity : 'primary';
+    mask.querySelector('[data-kl-confirm-dialog-title]').textContent = options.title || msg('confirmTitle');
+    const messageNode = mask.querySelector('[data-kl-confirm-dialog-message]');
+    messageNode.textContent = options.message || '';
+    messageNode.hidden = !options.message;
+    mask.querySelector('[data-kl-confirm-dialog-badge]').setAttribute('data-sev-confirm', sev);
+    mask.querySelectorAll('[data-kl-confirm-dialog-icon]').forEach((ic) => {
+      ic.hidden = ic.getAttribute('data-kl-confirm-dialog-icon') !== CONFIRM_ICON[sev];
     });
-    const aceitar = mascara.querySelector('[data-lp-conf-aceitar]');
-    aceitar.querySelector('.lp-btn-rotulo').textContent = opcoes.rotuloAceitar || 'Confirmar';
-    aceitar.className = aceitar.className.replace(/\blp-btn--(pri|ok|warn|err|info|destaque)\b/g, '').trim();
-    if (sev !== 'pri') aceitar.classList.add(`lp-btn--${sev}`);
-    mascara.querySelector('[data-lp-conf-recusar] .lp-btn-rotulo').textContent = opcoes.rotuloRecusar || 'Cancelar';
+    const accept = mask.querySelector('[data-kl-confirm-dialog-accept]');
+    accept.querySelector('.kl-btn-label').textContent = options.acceptLabel || msg('confirm');
+    accept.className = accept.className.replace(/\bkl-btn--(primary|success|warning|danger|info|accent)\b/g, '').trim();
+    if (sev !== 'primary') accept.classList.add(`kl-btn--${sev}`);
+    mask.querySelector('[data-kl-confirm-dialog-reject] .kl-btn-label').textContent = options.rejectLabel || msg('cancel');
 
-    return new Promise((resolver) => {
-      const responder = (valor) => {
-        mascara.removeEventListener('kole:resposta', ouvir);
-        mascara.removeEventListener('kole:fechado', aoFechar);
-        dialogos.fechar(mascara);
-        resolver(valor);
+    return new Promise((resolve) => {
+      const answer = (value) => {
+        mask.removeEventListener('kole:resposta', listen);
+        mask.removeEventListener('kole:fechado', onClose);
+        dialogs.close(mask);
+        resolve(value);
       };
-      const ouvir = (e) => responder(e.detail === true);
-      const aoFechar = () => responder(false);
-      mascara.addEventListener('kole:resposta', ouvir);
-      mascara.addEventListener('kole:fechado', aoFechar);
-      dialogos.abrir(mascara);
+      const listen = (e) => answer(e.detail === true);
+      const onClose = () => answer(false);
+      mask.addEventListener('kole:resposta', listen);
+      mask.addEventListener('kole:fechado', onClose);
+      dialogs.open(mask);
     });
   },
 
-  opcoesDe(el) {
+  optionsOf(el) {
     const d = el.dataset;
     return {
-      titulo: d.lpConfirmarTitulo || d.lpConfirmar || 'Confirmar?',
-      mensagem: d.lpConfirmarTitulo ? d.lpConfirmar : d.lpConfirmarMensagem || '',
-      rotuloAceitar: d.lpConfirmarRotulo,
-      severidade: d.lpConfirmarSeveridade,
+      title: d.klConfirmTitle || d.klConfirm || msg('confirmTitle'),
+      message: d.klConfirmTitle ? d.klConfirm : d.klConfirmMessage || '',
+      acceptLabel: d.klConfirmLabel,
+      severity: d.klConfirmSeverity,
     };
   },
 };
 
 /* ============================================================
-   Toasts: <x-kole::toasts /> (mensagens da sessão) e Kole.toast({...})
+   Toasts: <x-kole::toasts /> (session messages) and Kole.toast({...})
    ============================================================ */
 const toasts = {
   timers: new WeakMap(),
 
-  agendar(t) {
-    if (t.dataset.lpAgendado) return;
-    t.dataset.lpAgendado = '1';
-    const ms = Number(t.getAttribute('data-lp-duracao') ?? 5000);
-    if (ms > 0) this.timers.set(t, { resta: ms, inicio: Date.now(), id: window.setTimeout(() => this.fechar(t), ms) });
+  schedule(t) {
+    if (t.dataset.klScheduled) return;
+    t.dataset.klScheduled = '1';
+    const ms = Number(t.getAttribute('data-kl-duration') ?? 5000);
+    if (ms > 0) this.timers.set(t, { remaining: ms, start: Date.now(), id: window.setTimeout(() => this.close(t), ms) });
   },
 
-  pausar(t) {
+  pause(t) {
     const tm = this.timers.get(t);
     if (!tm?.id) return;
     window.clearTimeout(tm.id);
-    this.timers.set(t, { resta: tm.resta - (Date.now() - tm.inicio), inicio: Date.now(), id: 0 });
+    this.timers.set(t, { remaining: tm.remaining - (Date.now() - tm.start), start: Date.now(), id: 0 });
   },
 
-  retomar(t) {
+  resume(t) {
     const tm = this.timers.get(t);
     if (tm && !tm.id) {
-      const ms = Math.max(tm.resta, 1500);
-      this.timers.set(t, { resta: ms, inicio: Date.now(), id: window.setTimeout(() => this.fechar(t), ms) });
+      const ms = Math.max(tm.remaining, 1500);
+      this.timers.set(t, { remaining: ms, start: Date.now(), id: window.setTimeout(() => this.close(t), ms) });
     }
   },
 
-  fechar(t) {
+  close(t) {
     if (!t.isConnected) return;
-    t.classList.add('is-saindo');
+    t.classList.add('is-leaving');
     window.setTimeout(() => t.remove(), 180);
   },
 
-  /** Kole.toast({ severidade: 'ok'|'info'|'warn'|'err', titulo, detalhe, duracao }) */
-  mostrar(opcoes) {
-    const area = doc.querySelector('[data-lp-toasts]');
-    const sev = ['ok', 'info', 'warn', 'err'].includes(opcoes.severidade) ? opcoes.severidade : 'info';
-    const modelo = area?.querySelector(`template[data-lp-toast-modelo="${sev}"]`);
-    if (!area || !modelo) return null;
-    const t = modelo.content.firstElementChild.cloneNode(true);
-    t.querySelector('.lp-toast-titulo').textContent = opcoes.titulo ?? '';
-    const detalhe = t.querySelector('.lp-toast-detalhe');
-    if (opcoes.detalhe) detalhe.textContent = opcoes.detalhe;
-    else detalhe.remove();
-    t.setAttribute('data-lp-duracao', String(opcoes.duracao ?? (sev === 'err' ? 8000 : 5000)));
-    area.querySelector('.lp-toasts').append(t);
-    const vivo = area.querySelector('[data-lp-toasts-vivo]');
-    if (vivo && sev !== 'err') vivo.textContent = `${opcoes.titulo ?? ''}. ${opcoes.detalhe ?? ''}`;
-    this.agendar(t);
+  /** Kole.toast({ severity: 'success'|'info'|'warning'|'danger', title, detail, duration }) */
+  show(options) {
+    const area = doc.querySelector('[data-kl-toasts]');
+    options = legacyOptions(options);
+    const sev = ['success', 'info', 'warning', 'danger'].includes(options.severity) ? options.severity : 'info';
+    const template = area?.querySelector(`template[data-kl-toast-template="${sev}"]`);
+    if (!area || !template) return null;
+    const t = template.content.firstElementChild.cloneNode(true);
+    t.querySelector('.kl-toast-title').textContent = options.title ?? '';
+    const detail = t.querySelector('.kl-toast-detail');
+    if (options.detail) detail.textContent = options.detail;
+    else detail.remove();
+    // color and appearance (kole-react's ToastOptions): soft by default, in the severity's color
+    if (options.color) {
+      t.classList.remove(`kl-toast--${sev}`);
+      t.classList.add(`kl-toast--${options.color}`);
+    }
+    if (options.appearance) {
+      t.classList.remove('kl-toast--soft');
+      t.classList.add(`kl-toast--${options.appearance}`);
+    }
+    if (options.icon === false) t.querySelector('.kl-toast-icon')?.remove();
+    else if (options.icon) {
+      const svg = area.querySelector(`template[data-kl-toast-icon="${CSS.escape(options.icon)}"]`)?.content.firstElementChild?.cloneNode(true);
+      if (svg) t.querySelector('.kl-toast-icon')?.replaceWith(svg);
+    }
+    t.setAttribute('data-kl-duration', String(options.duration ?? (sev === 'danger' ? 8000 : 5000)));
+    // another corner of the screen: its own stack
+    const positions = ['top-left', 'top-center', 'top-right', 'middle-left', 'middle-center', 'middle-right', 'bottom-left', 'bottom-center', 'bottom-right'];
+    let stack = area.querySelector('.kl-toasts');
+    if (positions.includes(options.position)) {
+      stack = area.querySelector(`.kl-toasts--${options.position}`);
+      if (!stack) {
+        stack = doc.createElement('div');
+        stack.className = `kl-toasts kl-toasts--${options.position}`;
+        area.append(stack);
+      }
+    }
+    stack.append(t);
+    const alive = area.querySelector('[data-kl-toasts-live]');
+    if (alive && sev !== 'danger') alive.textContent = `${options.title ?? ''}. ${options.detail ?? ''}`;
+    this.schedule(t);
     return t;
   },
 };
 
 /* ============================================================
-   Campos: senha (mostrar, Caps Lock), contador do textarea
+   Fields: password (reveal, Caps Lock), textarea counter
    ============================================================ */
-function alternarSenha(botao) {
-  const raiz = botao.closest('.lp-senha');
-  const input = raiz?.querySelector('input');
+function togglePassword(buttonNode) {
+  const root = buttonNode.closest('.kl-password');
+  const input = root?.querySelector('input');
   if (!input) return;
-  const visivel = input.type === 'password';
-  input.type = visivel ? 'text' : 'password';
-  botao.setAttribute('aria-pressed', String(visivel));
-  botao.setAttribute('aria-label', visivel ? 'Ocultar senha' : 'Mostrar senha');
-  botao.querySelectorAll('[data-lp-senha-ic]').forEach((ic) => {
-    ic.hidden = (ic.getAttribute('data-lp-senha-ic') === 'mostrar') === visivel;
+  const visible = input.type === 'password';
+  input.type = visible ? 'text' : 'password';
+  buttonNode.setAttribute('aria-pressed', String(visible));
+  buttonNode.setAttribute('aria-label', visible ? msg('hidePassword') : msg('showPassword'));
+  buttonNode.querySelectorAll('[data-kl-password-icon]').forEach((ic) => {
+    ic.hidden = (ic.getAttribute('data-kl-password-icon') === 'mostrar') === visible;
   });
 }
 
-function lerCapsLock(e) {
+function readCapsLock(e) {
   const input = e.target;
-  const aviso = input.closest('.lp-senha')?.querySelector('[data-lp-caps-aviso]');
-  if (aviso && typeof e.getModifierState === 'function') aviso.hidden = !e.getModifierState('CapsLock');
+  const warning = input.closest('.kl-password')?.querySelector('[data-kl-caps-warning]');
+  if (warning && typeof e.getModifierState === 'function') warning.hidden = !e.getModifierState('CapsLock');
 }
 
-function contarTextarea(ta) {
-  const contador = ta.closest('.lp-ta')?.querySelector('.lp-ta-contador');
+function countTextarea(ta) {
+  const counter = ta.closest('.kl-textarea')?.querySelector('.kl-textarea-counter');
   const max = Number(ta.getAttribute('maxlength'));
-  if (!contador || !max) return;
+  if (!counter || !max) return;
   const pct = ta.value.length / max;
-  contador.textContent = `${ta.value.length}/${max}`;
-  contador.classList.toggle('is-err', pct >= 1);
-  contador.classList.toggle('is-warn', pct >= 0.9 && pct < 1);
+  counter.textContent = `${ta.value.length}/${max}`;
+  counter.classList.toggle('is-danger', pct >= 1);
+  counter.classList.toggle('is-warning', pct >= 0.9 && pct < 1);
 }
 
 /* ============================================================
-   Eventos delegados
+   Delegated events
    ============================================================ */
-function aoClicar(e) {
-  const alvo = e.target instanceof Element ? e.target : null;
-  if (!alvo) return;
+function handleClick(e) {
+  const target = e.target instanceof Element ? e.target : null;
+  if (!target) return;
 
-  // fora de um menu aberto: fecha
-  if (menus.aberto && !menus.aberto.contains(alvo)) menus.fechar();
-  // fora do painel lateral do menu: fecha
-  if (estrutura.asideAberto && !estrutura.asideAberto.contains(alvo) && !alvo.closest('.lp-sidebar')) estrutura.fecharAside();
-  // fora da busca: fecha o painel
-  doc.querySelectorAll('[data-lp-busca]').forEach((r) => !r.contains(alvo) && busca.fechar(r));
+  // outside an open menu: closes it
+  if (menus.current && !menus.current.contains(target)) menus.close();
+  // outside the menu's side panel: closes it
+  if (appShell.openAside && !appShell.openAside.contains(target) && !target.closest('.kl-sidebar')) appShell.closeAside();
+  // outside the search: closes the panel
+  doc.querySelectorAll('[data-kl-search]').forEach((r) => !r.contains(target) && search.close(r));
 
-  const el = alvo.closest(
-    '[data-lp-menu-botao], [data-lp-sidebar-alternar], .lp-sidebar-backdrop, [data-lp-grupo], .lp-nav-sub-parent, ' +
-      '[data-lp-aside-fechar], [data-lp-tema-alternar], [data-lp-densidade], [data-lp-abrir], [data-lp-fechar], ' +
-      '[data-lp-conf-aceitar], [data-lp-conf-recusar], [data-lp-toast-fechar], [data-lp-alerta-fechar], ' +
-      '[data-lp-senha-revelar], [data-lp-pular], .lp-sobre, a[data-lp-confirmar], button[data-lp-confirmar], .lp-sidebar a[href], .lp-sidebar-aside a[href]',
+  const el = target.closest(
+    '[data-kl-menu-button], [data-kl-sidebar-toggle], .kl-sidebar-backdrop, [data-kl-group], .kl-nav-sub-parent, ' +
+      '[data-kl-aside-close], [data-kl-theme-toggle], [data-kl-density], [data-kl-open], [data-kl-close], ' +
+      '[data-kl-confirm-dialog-accept], [data-kl-confirm-dialog-reject], [data-kl-toast-close], [data-kl-alert-close], ' +
+      '[data-kl-password-reveal], [data-kl-skip], .kl-overlay, a[data-kl-confirm], button[data-kl-confirm], .kl-sidebar a[href], .kl-sidebar-aside a[href]',
   );
   if (!el) return;
 
-  if (el.matches('[data-lp-menu-botao]')) menus.alternar(el);
-  else if (el.matches('[data-lp-sidebar-alternar]')) estrutura.alternar(el.closest('.lp-layout'));
-  else if (el.matches('.lp-sidebar-backdrop')) estrutura.definir(el.closest('.lp-layout'), false, false);
-  else if (el.matches('[data-lp-grupo]')) estrutura.clicarGrupo(el);
-  else if (el.matches('.lp-nav-sub-parent')) {
-    const g = el.closest('.lp-nav-sub-grp');
-    if (g) estrutura.abrirSubgrupo(g, !g.classList.contains('lp-sub-open'));
-  } else if (el.matches('[data-lp-aside-fechar]')) estrutura.fecharAside();
-  else if (el.matches('[data-lp-tema-alternar]')) prefs.alternarTema();
-  else if (el.matches('[data-lp-densidade]')) prefs.definirDensidade(el.getAttribute('data-lp-densidade'));
-  else if (el.matches('[data-lp-abrir]')) {
+  if (el.matches('[data-kl-menu-button]')) menus.toggle(el);
+  else if (el.matches('[data-kl-sidebar-toggle]')) appShell.toggle(el.closest('.kl-layout'));
+  else if (el.matches('.kl-sidebar-backdrop')) appShell.set(el.closest('.kl-layout'), false, false);
+  else if (el.matches('[data-kl-group]')) appShell.clickGroup(el);
+  else if (el.matches('.kl-nav-sub-parent')) {
+    const g = el.closest('.kl-nav-sub-group');
+    if (g) appShell.openSubgroup(g, !g.classList.contains('kl-sub-open'));
+  } else if (el.matches('[data-kl-aside-close]')) appShell.closeAside();
+  else if (el.matches('[data-kl-theme-toggle]')) prefs.toggleTheme();
+  else if (el.matches('[data-kl-density]')) prefs.setDensity(el.getAttribute('data-kl-density'));
+  else if (el.matches('[data-kl-open]')) {
     e.preventDefault();
-    dialogos.abrir(el.getAttribute('data-lp-abrir'), el);
-  } else if (el.matches('[data-lp-fechar]')) dialogos.fechar(el.closest('.lp-sobre'));
-  else if (el.matches('[data-lp-conf-aceitar], [data-lp-conf-recusar]')) {
-    el.closest('.lp-sobre')?.dispatchEvent(new CustomEvent('kole:resposta', { detail: el.matches('[data-lp-conf-aceitar]') }));
-  } else if (el.matches('[data-lp-toast-fechar]')) {
-    const t = el.closest('.lp-toast');
-    if (t) toasts.fechar(t);
-  } else if (el.matches('[data-lp-alerta-fechar]')) el.closest('.lp-alerta')?.remove();
-  else if (el.matches('[data-lp-senha-revelar]')) alternarSenha(el);
-  else if (el.matches('[data-lp-pular]')) {
-    const destino = doc.getElementById(el.getAttribute('href').slice(1));
-    if (destino) {
+    dialogs.open(el.getAttribute('data-kl-open'), el);
+  } else if (el.matches('[data-kl-close]')) dialogs.close(el.closest('.kl-overlay'));
+  else if (el.matches('[data-kl-confirm-dialog-accept], [data-kl-confirm-dialog-reject]')) {
+    el.closest('.kl-overlay')?.dispatchEvent(new CustomEvent('kole:resposta', { detail: el.matches('[data-kl-confirm-dialog-accept]') }));
+  } else if (el.matches('[data-kl-toast-close]')) {
+    const t = el.closest('.kl-toast');
+    if (t) toasts.close(t);
+  } else if (el.matches('[data-kl-alert-close]')) el.closest('.kl-alert')?.remove();
+  else if (el.matches('[data-kl-password-reveal]')) togglePassword(el);
+  else if (el.matches('[data-kl-skip]')) {
+    const dest = doc.getElementById(el.getAttribute('href').slice(1));
+    if (dest) {
       e.preventDefault();
-      destino.focus();
+      dest.focus();
     }
-  } else if (el.matches('.lp-sobre')) {
-    // clique na máscara (fora do painel)
-    if (alvo === el && dialogos.dispensavel(el)) dialogos.fechar(el);
-    else if (alvo === el) {
-      el.classList.remove('lp-sobre-recusa');
+  } else if (el.matches('.kl-overlay')) {
+    // click on the mask (outside the panel)
+    if (target === el && dialogs.dismissible(el)) dialogs.close(el);
+    else if (target === el) {
+      el.classList.remove('kl-overlay-reject');
       void el.offsetWidth;
-      el.classList.add('lp-sobre-recusa');
+      el.classList.add('kl-overlay-reject');
     }
-  } else if (el.matches('[data-lp-confirmar]')) {
-    // link ou botão com confirmação (o <form> é tratado no submit)
-    if (confirmacao.liberado.has(el)) {
-      confirmacao.liberado.delete(el);
+  } else if (el.matches('[data-kl-confirm]')) {
+    // link or button with a confirmation (the <form> is handled on submit)
+    if (confirm.released.has(el)) {
+      confirm.released.delete(el);
       return;
     }
     if (el.matches('button[type="submit"], button:not([type])') && el.form) return;
     e.preventDefault();
-    confirmacao.perguntar(confirmacao.opcoesDe(el)).then((ok) => {
+    confirm.ask(confirm.optionsOf(el)).then((ok) => {
       if (!ok) return;
-      confirmacao.liberado.add(el);
+      confirm.released.add(el);
       el.click();
     });
-  } else if (el.matches('.lp-sidebar a[href], .lp-sidebar-aside a[href]')) {
-    // navegou pelo menu: em tela estreita a gaveta fecha
-    const layout = el.closest('.lp-layout');
-    if (layout && estrutura.estreito.matches) estrutura.definir(layout, false, false);
-    estrutura.fecharAside();
+  } else if (el.matches('.kl-sidebar a[href], .kl-sidebar-aside a[href]')) {
+    // navigated through the menu: on a narrow screen the drawer closes
+    const layout = el.closest('.kl-layout');
+    if (layout && appShell.narrow.matches) appShell.set(layout, false, false);
+    appShell.closeAside();
   }
 }
 
-function aoEnviar(e) {
+function onSend(e) {
   const form = e.target;
   if (!(form instanceof HTMLFormElement)) return;
   const submitter = e.submitter;
-  const fonte = submitter?.hasAttribute('data-lp-confirmar') ? submitter : form.hasAttribute('data-lp-confirmar') ? form : null;
-  if (!fonte) return;
-  if (confirmacao.liberado.has(form)) {
-    confirmacao.liberado.delete(form);
+  const source = submitter?.hasAttribute('data-kl-confirm') ? submitter : form.hasAttribute('data-kl-confirm') ? form : null;
+  if (!source) return;
+  if (confirm.released.has(form)) {
+    confirm.released.delete(form);
     return;
   }
   e.preventDefault();
-  confirmacao.perguntar(confirmacao.opcoesDe(fonte)).then((ok) => {
+  confirm.ask(confirm.optionsOf(source)).then((ok) => {
     if (!ok) return;
-    confirmacao.liberado.add(form);
+    confirm.released.add(form);
     form.requestSubmit(submitter && submitter.form === form ? submitter : undefined);
   });
 }
 
-function aoTeclar(e) {
+function handleKeyDown(e) {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
-    const input = doc.querySelector('[data-lp-busca][data-lp-atalho] .lp-pb-input');
+    const input = doc.querySelector('[data-kl-search][data-kl-shortcut] .kl-cmd-palette-input');
     if (input && input.offsetParent !== null) {
       e.preventDefault();
       input.focus();
       return;
     }
   }
-  if (e.target instanceof Element && e.target.matches('.lp-pb-input')) {
-    busca.teclar(e, e.target);
+  if (e.target instanceof Element && e.target.matches('.kl-cmd-palette-input')) {
+    search.keyDown(e, e.target);
     if (e.defaultPrevented || e.key === 'Escape') return;
   }
-  if (e.key === 'Tab' && dialogos.topo()) dialogos.prender(e);
+  if (e.key === 'Tab' && dialogs.top()) dialogs.trap(e);
   if (e.key === 'Escape') {
-    dica.esconder();
-    const topo = dialogos.topo();
-    if (topo) {
-      if (dialogos.dispensavel(topo)) dialogos.fechar(topo);
+    tooltip.hide();
+    const top = dialogs.top();
+    if (top) {
+      if (dialogs.dismissible(top)) dialogs.close(top);
       return;
     }
-    if (menus.aberto) {
-      const botao = menus.aberto.querySelector('[data-lp-menu-botao]');
-      menus.fechar();
-      botao?.focus();
+    if (menus.current) {
+      const buttonNode = menus.current.querySelector('[data-kl-menu-button]');
+      menus.close();
+      buttonNode?.focus();
     }
-    estrutura.fecharAside();
+    appShell.closeAside();
   }
 }
 
-function iniciarEventos() {
-  doc.addEventListener('click', aoClicar);
-  doc.addEventListener('submit', aoEnviar, true);
-  doc.addEventListener('keydown', aoTeclar);
-  doc.addEventListener('keydown', (e) => e.target instanceof Element && e.target.matches('[data-lp-capslock]') && lerCapsLock(e));
-  doc.addEventListener('keyup', (e) => e.target instanceof Element && e.target.matches('[data-lp-capslock]') && lerCapsLock(e));
+function startEvents() {
+  doc.addEventListener('click', handleClick);
+  doc.addEventListener('submit', onSend, true);
+  doc.addEventListener('keydown', handleKeyDown);
+  doc.addEventListener('keydown', (e) => e.target instanceof Element && e.target.matches('[data-kl-capslock]') && readCapsLock(e));
+  doc.addEventListener('keyup', (e) => e.target instanceof Element && e.target.matches('[data-kl-capslock]') && readCapsLock(e));
 
   doc.addEventListener('input', (e) => {
     const t = e.target;
     if (!(t instanceof Element)) return;
-    if (t.matches('.lp-pb-input')) {
-      const raiz = busca.raiz(t);
-      if (raiz) {
-        busca.abrir(raiz);
-        busca.filtrar(raiz);
+    if (t.matches('.kl-cmd-palette-input')) {
+      const root = search.root(t);
+      if (root) {
+        search.open(root);
+        search.filter(root);
       }
-    } else if (t.matches('textarea[data-lp-contador]')) contarTextarea(t);
+    } else if (t.matches('textarea[data-kl-counter]')) countTextarea(t);
   });
   doc.addEventListener('change', (e) => {
     const t = e.target;
-    if (t instanceof Element && t.matches('[data-lp-enviar-ao-mudar]')) t.form?.requestSubmit();
+    if (t instanceof Element && t.matches('[data-kl-submit-on-change]')) t.form?.requestSubmit();
   });
   doc.addEventListener('focusin', (e) => {
     const t = e.target;
     if (!(t instanceof Element)) return;
-    if (t.matches('.lp-pb-input')) {
-      const raiz = busca.raiz(t);
-      if (raiz) {
-        busca.abrir(raiz);
-        busca.filtrar(raiz);
+    if (t.matches('.kl-cmd-palette-input')) {
+      const root = search.root(t);
+      if (root) {
+        search.open(root);
+        search.filter(root);
       }
     }
-    const comDica = t.closest('[data-lp-dica]');
-    if (comDica && t.matches(':focus-visible')) dica.agendar(comDica, true);
-    const toast = t.closest('.lp-toast[data-lp-agendado]');
-    if (toast) toasts.pausar(toast);
+    const withTooltip = t.closest('[data-kl-tooltip]');
+    if (withTooltip && t.matches(':focus-visible')) tooltip.schedule(withTooltip, true);
+    const toast = t.closest('.kl-toast[data-kl-scheduled]');
+    if (toast) toasts.pause(toast);
   });
   doc.addEventListener('focusout', (e) => {
-    if (e.target instanceof Element && e.target.closest('[data-lp-dica]')) dica.esconder();
-    const toast = e.target instanceof Element && e.target.closest('.lp-toast[data-lp-agendado]');
-    if (toast) toasts.retomar(toast);
+    if (e.target instanceof Element && e.target.closest('[data-kl-tooltip]')) tooltip.hide();
+    const toast = e.target instanceof Element && e.target.closest('.kl-toast[data-kl-scheduled]');
+    if (toast) toasts.resume(toast);
   });
   doc.addEventListener('mouseover', (e) => {
     const t = e.target instanceof Element ? e.target : null;
-    const comDica = t?.closest('[data-lp-dica]');
-    if (comDica && comDica !== dica.alvo && !comDica.contains(e.relatedTarget)) dica.agendar(comDica, false);
-    const toast = t?.closest('.lp-toast[data-lp-agendado]');
-    if (toast && !toast.contains(e.relatedTarget)) toasts.pausar(toast);
+    const withTooltip = t?.closest('[data-kl-tooltip]');
+    if (withTooltip && withTooltip !== tooltip.target && !withTooltip.contains(e.relatedTarget)) tooltip.schedule(withTooltip, false);
+    const toast = t?.closest('.kl-toast[data-kl-scheduled]');
+    if (toast && !toast.contains(e.relatedTarget)) toasts.pause(toast);
   });
   doc.addEventListener('mouseout', (e) => {
     const t = e.target instanceof Element ? e.target : null;
-    const comDica = t?.closest('[data-lp-dica]');
-    if (comDica && !comDica.contains(e.relatedTarget)) dica.esconder();
-    const toast = t?.closest('.lp-toast[data-lp-agendado]');
-    if (toast && !toast.contains(e.relatedTarget)) toasts.retomar(toast);
+    const withTooltip = t?.closest('[data-kl-tooltip]');
+    if (withTooltip && !withTooltip.contains(e.relatedTarget)) tooltip.hide();
+    const toast = t?.closest('.kl-toast[data-kl-scheduled]');
+    if (toast && !toast.contains(e.relatedTarget)) toasts.resume(toast);
   });
-  doc.addEventListener('pointerdown', () => dica.esconder());
-  window.addEventListener('scroll', () => dica.esconder(), true);
+  doc.addEventListener('pointerdown', () => tooltip.hide());
+  window.addEventListener('scroll', () => tooltip.hide(), true);
   doc.addEventListener(
     'scroll',
     (e) => {
-      // rolou o menu com o painel lateral aberto: fecha (ele ficaria solto)
-      if (e.target instanceof Element && e.target.matches('.lp-sidebar-nav')) estrutura.fecharAside();
+      // scrolled the menu with the side panel open: closes it (it would float loose)
+      if (e.target instanceof Element && e.target.matches('.kl-sidebar-nav')) appShell.closeAside();
     },
     true,
   );
 }
 
-/** Aplica o estado inicial ao HTML que já está na página (e ao que chegar via `Kole.iniciar(raiz)`). */
-function iniciar(raiz = doc) {
-  raiz.querySelectorAll('.lp-toast[data-lp-duracao]').forEach((t) => toasts.agendar(t));
-  raiz.querySelectorAll('textarea[data-lp-contador]').forEach(contarTextarea);
-  raiz.querySelectorAll('.lp-sobre[data-lp-aberto]').forEach((m) => {
-    m.removeAttribute('data-lp-aberto');
-    dialogos.abrir(m, null);
+/** Applies the initial state to the HTML already on the page (and to what arrives through `Kole.start(root)`). */
+function start(root = doc) {
+  startComponents(root);
+  startFields(root);
+  startWidgets(root);
+  startBoards(root);
+  startKanbans(root);
+  startCharts(root);
+  startChats(root);
+  startCalendars(root);
+  startCourses(root);
+  root.querySelectorAll('.kl-toast[data-kl-duration]').forEach((t) => toasts.schedule(t));
+  root.querySelectorAll('textarea[data-kl-counter]').forEach(countTextarea);
+  root.querySelectorAll('.kl-overlay[data-kl-opened]').forEach((m) => {
+    m.removeAttribute('data-kl-opened');
+    dialogs.open(m, null);
   });
 }
 
-let iniciado = false;
-function iniciarTudo() {
-  if (iniciado) return;
-  iniciado = true;
-  prefs.iniciar();
-  estrutura.iniciar();
-  iniciarEventos();
-  iniciar();
+let started = false;
+function startAll() {
+  if (started) return;
+  started = true;
+  prefs.start();
+  appShell.start();
+  startEvents();
+  startComponentEvents();
+  startFieldEvents();
+  startWidgetEvents();
+  startBoardEvents();
+  startKanbanEvents();
+  startChartEvents();
+  startChatEvents();
+  startCalendarEvents();
+  startCourseEvents();
+  start();
 }
 
-if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', iniciarTudo, { once: true });
-else iniciarTudo();
+if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', startAll, { once: true });
+else startAll();
 
 const Kole = {
-  iniciar,
-  toast: (opcoes) => toasts.mostrar(opcoes),
-  confirmar: (opcoes) => confirmacao.perguntar(opcoes),
-  abrirDialogo: (id) => dialogos.abrir(id),
-  fecharDialogo: (id) => dialogos.fechar(typeof id === 'string' ? doc.getElementById(id) : id),
-  definirTema: (tema) => prefs.definirTema(tema),
-  alternarTema: () => prefs.alternarTema(),
-  definirDensidade: (densidade) => prefs.definirDensidade(densidade),
-  get tema() {
-    return prefs.tema;
+  start,
+  chat: { add: addMessage, update: updateMessage, setGenerating },
+  calendar: calendarApi,
+  formatVideoTime,
+  toast: (options) => toasts.show(options),
+  confirm: (options) => confirm.ask(options),
+  openDialog: (id) => dialogs.open(id),
+  closeDialog: (id) => dialogs.close(typeof id === 'string' ? doc.getElementById(id) : id),
+  setTheme: (theme) => prefs.setTheme(theme),
+  toggleTheme: () => prefs.toggleTheme(),
+  setDensity: (density) => prefs.setDensity(density),
+  get theme() {
+    return prefs.theme;
   },
-  get densidade() {
-    return prefs.densidade;
+  get density() {
+    return prefs.density;
   },
 };
+
+// 0.x names (Kole.confirmar, Kole.definirTema…): same functions, until 2.0
+const OLD_API = { iniciar: 'start', confirmar: 'confirm', abrirDialogo: 'openDialog', fecharDialogo: 'closeDialog', definirTema: 'setTheme', alternarTema: 'toggleTheme', definirDensidade: 'setDensity' };
+for (const [old, name] of Object.entries(OLD_API)) Object.defineProperty(Kole, old, { value: Kole[name], enumerable: false });
+Object.defineProperty(Kole, 'tema', { get: () => prefs.theme, enumerable: false });
+Object.defineProperty(Kole, 'densidade', { get: () => prefs.density, enumerable: false });
 
 window.Kole = Kole;
 export default Kole;

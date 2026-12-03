@@ -1,22 +1,22 @@
-{{-- Link de item do menu. $item (do Menu), $nivel: 'it' (raiz) ou 'sub' (dentro de grupo). --}}
+{{-- Menu item link. $item (from the Menu), $level: 'it' (root) or 'sub' (inside a group). --}}
 @php
-    $raiz = $nivel === 'it';
+    $root = $level === 'it';
     $classes = \Illuminate\Support\Arr::toCssClasses([
-        $raiz ? 'lp-nav-it' : 'lp-nav-sub',
-        'lp-active' => $item['ativo'],
-        'lp-is-disabled' => $item['desabilitado'],
+        $root ? 'kl-nav-item' : 'kl-nav-sub',
+        'kl-active' => $item['active'],
+        'kl-is-disabled' => $item['disabled'],
     ]);
 @endphp
 <a class="{{ $classes }}"
-   @if (! $item['desabilitado']) href="{{ $item['rota'] ?? '#' }}" @endif
-   @if ($item['ativo']) aria-current="page" @endif
-   @if ($item['desabilitado']) aria-disabled="true" @endif
-   @if ($raiz) data-lp-rotulo="{{ $item['rotulo'] }}" data-lp-dica-posicao="direita" data-lp-dica-atraso="150" @endif>
-    @if ($raiz)
-        <span class="lp-nav-tile">{!! \Celke\Kole\Icones::svg($item['icone'] ?? 'circle') !!}</span>
-        <span class="lp-nav-tx">{{ $item['rotulo'] }}</span>
+   @if (! $item['disabled']) href="{{ $item['route'] ?? '#' }}" @endif
+   @if ($item['active']) aria-current="page" @endif
+   @if ($item['disabled']) aria-disabled="true" @endif
+   @if ($root) data-kl-label="{{ $item['label'] }}" data-kl-tooltip-position="right" data-kl-tooltip-delay="150" @endif>
+    @if ($root)
+        <span class="kl-nav-tile">{!! \Celke\Kole\Icons::svg($item['icon'] ?? 'circle') !!}</span>
+        <span class="kl-nav-text">{{ $item['label'] }}</span>
     @else
-        <span class="lp-nav-sub-ic">{!! \Celke\Kole\Icones::svg($item['icone'] ?? 'chevron-right') !!}</span>
-        <span class="lp-nav-sub-tx">{{ $item['rotulo'] }}</span>
+        <span class="kl-nav-sub-icon">{!! \Celke\Kole\Icons::svg($item['icon'] ?? 'chevron-right') !!}</span>
+        <span class="kl-nav-sub-text">{{ $item['label'] }}</span>
     @endif
 </a>

@@ -2,34 +2,34 @@
 
 namespace Celke\Kole;
 
-use Celke\Kole\Navegacao\Menu;
+use Celke\Kole\Navigation\Menu;
 use Closure;
 use Illuminate\Contracts\Config\Repository as Config;
 
 /**
- * Registro do que é igual em todas as páginas: menu, usuário logado e menu
- * do usuário. Registre uma vez (num service provider do app) e a
- * `<x-kole::estrutura>` usa sozinha:
+ * Registry of what is the same on every page: menu, logged-in user and user
+ * menu. Register it once (in a service provider of the app) and
+ * `<x-kole::app-shell>` uses it on its own:
  *
  *     Kole::menu(fn () => [...]);
- *     Kole::menuUsuario(fn () => [['rotulo' => 'Sair', 'icone' => 'log-out', 'href' => route('logout'), 'metodo' => 'post']]);
+ *     Kole::userMenu(fn () => [['label' => 'Sair', 'icon' => 'log-out', 'href' => route('logout'), 'method' => 'post']]);
  *
- * Guarda só as closures: o menu é montado a cada requisição (permissões e
- * rota atual mudam), então serve também para Octane.
+ * Keeps only the closures: the menu is built on every request (permissions and
+ * the current route change), so it also works with Octane.
  */
 class KoleManager
 {
     private Closure|array $menu = [];
 
-    private Closure|array|null $usuario = null;
+    private Closure|array|null $user = null;
 
-    private Closure|array $menuUsuario = [];
+    private Closure|array $userMenu = [];
 
-    private Closure|array|null $notificacoes = null;
+    private Closure|array|null $notifications = null;
 
     public function __construct(private Config $config) {}
 
-    /** Define o menu da sidebar (lista de seções, formato do `Menu`). */
+    /** Sets the sidebar menu (list of sections, in the `Menu` format). */
     public function menu(Closure|array $menu): static
     {
         $this->menu = $menu;
@@ -38,108 +38,122 @@ class KoleManager
     }
 
     /**
-     * Como mostrar o usuário logado na topbar: closure que recebe o usuário e
-     * devolve `['nome' => …, 'cargo' => …, 'foto' => …]`. Sem ela, usa `name`.
+     * How to show the logged-in user in the topbar: a closure that takes the user and
+     * returns `['name' => …, 'role' => …, 'photo' => …]`. Without it, uses `name`.
      */
-    public function usuario(Closure|array|null $usuario): static
+    public function user(Closure|array|null $user): static
     {
-        $this->usuario = $usuario;
+        $this->user = $user;
 
         return $this;
     }
 
-    /** Itens do menu do usuário (perfil, sair…). */
-    public function menuUsuario(Closure|array $itens): static
+    /** Items of the user menu (profile, sign out…). */
+    public function userMenu(Closure|array $items): static
     {
-        $this->menuUsuario = $itens;
+        $this->userMenu = $items;
 
         return $this;
     }
 
-    /** Notificações do sino. Sem registrar, o sino não aparece. */
-    public function notificacoes(Closure|array|null $notificacoes): static
+    /** Bell notifications. Without registering them, the bell doesn't show. */
+    public function notifications(Closure|array|null $notifications): static
     {
-        $this->notificacoes = $notificacoes;
+        $this->notifications = $notifications;
 
         return $this;
     }
 
-    /** O menu montado para a página atual (rotas e permissões já filtradas). */
-    public function menuResolvido(?string $rotaAtual = null, Closure|array|null $definicao = null): Menu
+    /** The menu built for the current page (routes and permissions already filtered). */
+    public function resolvedMenu(?string $currentRoute = null, Closure|array|null $definition = null): Menu
     {
-        $definicao ??= $this->menu;
+        $definition ??= $this->menu;
 
-        return new Menu($definicao instanceof Closure ? (array) $definicao() : $definicao, $rotaAtual);
+        return new Menu($definition instanceof Closure ? (array) $definition() : $definition, $currentRoute);
     }
 
-    /** Atalho para o `HandleInertiaRequests::share`: o mesmo menu no formato do kole-react. */
-    public function menuParaInertia(?string $rotaAtual = null): array
+    /** Shortcut for `HandleInertiaRequests::share`: the same menu in the kole-react format. */
+    public function menuForInertia(?string $currentRoute = null): array
     {
-        return $this->menuResolvido($rotaAtual)->paraInertia();
+        return $this->resolvedMenu($currentRoute)->toInertia();
     }
 
     /** @return array{nome: string, cargo?: string|null, foto?: string|null, iniciais?: string|null}|null */
-    public function usuarioAtual(): ?array
+    public function currentUser(): ?array
     {
-        if (is_array($this->usuario)) {
-            return $this->usuario;
+        if (is_array($this->user)) {
+            return Legacy::keys($this->user);
         }
-        $usuario = app()->bound('auth') ? auth()->user() : null;
-        if ($usuario === null) {
+        $user = app()->bound('auth') ? auth()->user() : null;
+        if ($user === null) {
             return null;
         }
-        if ($this->usuario instanceof Closure) {
-            return ($this->usuario)($usuario);
+        if ($this->user instanceof Closure) {
+            return Legacy::keys(($this->user)($user));
         }
 
-        return ['nome' => (string) ($usuario->name ?? $usuario->email ?? '')];
+        return ['name' => (string) ($user->name ?? $user->email ?? '')];
     }
 
     /** @return list<array<string, mixed>> */
-    public function itensMenuUsuario(): array
+    public function userMenuItems(): array
     {
-        return array_values($this->menuUsuario instanceof Closure ? (array) ($this->menuUsuario)() : $this->menuUsuario);
+        return Legacy::keys(array_values($this->userMenu instanceof Closure ? (array) ($this->userMenu)() : $this->userMenu));
     }
 
     /** @return list<array<string, mixed>>|null */
-    public function listaNotificacoes(): ?array
+    public function notificationList(): ?array
     {
-        if ($this->notificacoes === null) {
+        if ($this->notifications === null) {
             return null;
         }
 
-        return array_values($this->notificacoes instanceof Closure ? (array) ($this->notificacoes)() : $this->notificacoes);
+        return Legacy::keys(array_values($this->notifications instanceof Closure ? (array) ($this->notifications)() : $this->notifications));
     }
 
-    /** @return array{nome: string, subtitulo: string|null, logo: string|null, href: string} */
-    public function marca(?array $sobrescrever = null): array
+    /**
+     * The brand (config('kole.brand') + overrides). `subtitle` "auto" = the translated default ("Admin panel").
+     *
+     * @return array{name: string, subtitle: string|null, logo: string|null, href: string}
+     */
+    public function brand(?array $overrides = null): array
     {
-        $marca = [...(array) $this->config->get('kole.marca', []), ...($sobrescrever ?? [])];
+        $brand = [...(array) $this->config->get('kole.brand', []), ...(Legacy::keys($overrides ?? []))];
 
         return [
-            'nome' => (string) ($marca['nome'] ?? ''),
-            'subtitulo' => isset($marca['subtitulo']) ? (string) $marca['subtitulo'] : null,
-            'logo' => Url::imagem($marca['logo'] ?? null),
-            'href' => Url::link($marca['href'] ?? '/', '/'),
+            'name' => (string) ($brand['name'] ?? ''),
+            'subtitle' => match (true) {
+                ! isset($brand['subtitle']) || $brand['subtitle'] === false || $brand['subtitle'] === '' => null,
+                $brand['subtitle'] === 'auto' => (string) __('kole::blade.brand.subtitle'),
+                default => (string) $brand['subtitle'],
+            },
+            'logo' => Url::image($brand['logo'] ?? null),
+            'href' => Url::link($brand['href'] ?? '/', '/'),
         ];
     }
 
     /**
-     * Trilha automática da página: Início › seção › grupo(s) › item do menu.
+     * The page's automatic breadcrumb: Home › section › group(s) › menu item.
      *
-     * @return list<array{rotulo: string, rota?: string|null, icone?: string|null}>
+     * @return list<array{label: string, route?: string|null, icon?: string|null}>
      */
-    public function trilha(?Menu $menu = null, ?string $inicio = null): array
+    public function breadcrumb(?Menu $menu = null, ?string $start = null): array
     {
-        $menu ??= $this->menuResolvido();
-        $primeiro = ['rotulo' => 'Início', 'rota' => $inicio ?? $this->marca()['href'], 'icone' => 'house'];
-        $caminho = $menu->caminho();
-        $fim = end($caminho);
+        $menu ??= $this->resolvedMenu();
+        $first = ['label' => __('kole::messages.appShell.home'), 'route' => $start ?? $this->brand()['href'], 'icon' => 'house'];
+        $path = $menu->path();
+        $end = end($path);
 
-        if (! $fim || Url::caminho($fim['rota'] ?? null) === Url::caminho($primeiro['rota'])) {
-            return [$primeiro];
+        if (! $end || Url::path($end['route'] ?? null) === Url::path($first['route'])) {
+            return [$first];
         }
 
-        return [$primeiro, ...$caminho];
+        return [$first, ...$path];
+    }
+
+    /** 0.x method names (`usuario`, `menuUsuario`…): same methods, until 2.0. */
+    public function __call(string $name, array $arguments): mixed
+    {
+        return $this->{Legacy::method(static::class, $name)}(...$arguments);
     }
 }

@@ -1,10 +1,10 @@
-<div class="lp-toast lp-toast--{{ $sev }} lp-toast--suave" @if ($sev === 'err') role="alert" @endif @if ($duracao !== null) data-lp-duracao="{{ $duracao }}" @endif>
-    {!! \Celke\Kole\Icones::svg($icone, 'lp-toast-ic') !!}
-    <div class="lp-toast-corpo">
-        <strong class="lp-toast-titulo">{{ $titulo }}</strong>
-        @if ($detalhe !== null)
-            <span class="lp-toast-detalhe">{{ $detalhe }}</span>
+<div class="kl-toast kl-toast--{{ $sev }} kl-toast--soft" @if ($sev === 'danger') role="alert" @endif @if ($duration !== null) data-kl-duration="{{ $duration }}" @endif>
+    {!! \Celke\Kole\Icons::svg($icon, 'kl-toast-icon') !!}
+    <div class="kl-toast-body">
+        <strong class="kl-toast-title">{{ $title }}</strong>
+        @if ($detail !== null)
+            <span class="kl-toast-detail">{{ $detail }}</span>
         @endif
     </div>
-    <button type="button" class="lp-toast-fechar" aria-label="Fechar aviso" data-lp-toast-fechar>{!! \Celke\Kole\Icones::svg('x') !!}</button>
+    <button type="button" class="kl-toast-close" aria-label="{{ __('kole::messages.toast.close') }}" data-kl-toast-close>{!! \Celke\Kole\Icons::svg('x') !!}</button>
 </div>

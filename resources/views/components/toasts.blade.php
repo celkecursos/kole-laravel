@@ -1,45 +1,49 @@
 {{--
-    Avisos no canto da tela. Mostra as mensagens da sessão configuradas em
-    config('kole.flash') — ex.: return back()->with('sucesso', 'Salvo.') — e os
-    de Kole.toast({ severidade: 'ok', titulo: 'Salvo' }). A <x-kole::estrutura>
-    já inclui; em página sem ela, coloque uma vez.
+    Notices in the corner of the screen. Shows the session messages set in
+    config('kole.flash') — e.g. return back()->with('sucesso', 'Salvo.') — and the
+    ones from Kole.toast({ severity: 'success', title: 'Salvo' }). <x-kole::app-shell>
+    already includes it; on a page without it, add it once.
 
-    A mensagem pode ser texto ou ['titulo' => …, 'detalhe' => …].
+    The message can be text or ['title' => …, 'detail' => …].
 --}}
-@props(['posicao' => 'topo-direita'])
+@props(['position' => 'top-right'])
 @once
     @php
-        $icones = ['ok' => 'circle-check', 'info' => 'info', 'warn' => 'triangle-alert', 'err' => 'circle-x'];
-        $posicoes = ['topo-esquerda', 'topo-centro', 'topo-direita', 'meio-esquerda', 'meio-centro', 'meio-direita', 'base-esquerda', 'base-centro', 'base-direita'];
-        $posicao = in_array($posicao, $posicoes, true) ? $posicao : 'topo-direita';
-        $mensagens = [];
+        $icons = ['success' => 'circle-check', 'info' => 'info', 'warning' => 'triangle-alert', 'danger' => 'circle-x'];
+        $positions = ['top-left', 'top-center', 'top-right', 'middle-left', 'middle-center', 'middle-right', 'bottom-left', 'bottom-center', 'bottom-right'];
+        $position = in_array($position, $positions, true) ? $position : 'top-right';
+        $messages = [];
         if (app()->bound('session.store')) {
-            foreach ((array) config('kole.flash', []) as $chave => $sev) {
-                $valor = session($chave);
-                if ($valor === null || $valor === '' || ! isset($icones[$sev])) {
+            foreach ((array) config('kole.flash', []) as $key => $sev) {
+                $value = \Celke\Kole\Legacy::keys(session($key));
+                if ($value === null || $value === '' || ! isset($icons[$sev])) {
                     continue;
                 }
-                foreach (is_array($valor) && ! isset($valor['titulo']) ? $valor : [$valor] as $m) {
-                    $mensagens[] = is_array($m)
-                        ? ['sev' => $sev, 'titulo' => (string) ($m['titulo'] ?? ''), 'detalhe' => isset($m['detalhe']) ? (string) $m['detalhe'] : null]
-                        : ['sev' => $sev, 'titulo' => (string) $m, 'detalhe' => null];
+                foreach (is_array($value) && ! isset($value['title']) ? $value : [$value] as $m) {
+                    $messages[] = is_array($m)
+                        ? ['sev' => $sev, 'title' => (string) ($m['title'] ?? ''), 'detail' => isset($m['detail']) ? (string) $m['detail'] : null]
+                        : ['sev' => $sev, 'title' => (string) $m, 'detail' => null];
                 }
             }
         }
     @endphp
-    <div data-lp-toasts>
-        <div class="lp-sr" aria-live="polite" data-lp-toasts-vivo>
-            @foreach ($mensagens as $m)
-                @if ($m['sev'] !== 'err'){{ $m['titulo'] }}. {{ $m['detalhe'] }}@endif
+    <div data-kl-toasts>
+        <div class="kl-sr" aria-live="polite" data-kl-toasts-live>
+            @foreach ($messages as $m)
+                @if ($m['sev'] !== 'danger'){{ $m['title'] }}. {{ $m['detail'] }}@endif
             @endforeach
         </div>
-        <div class="lp-toasts lp-toasts--{{ $posicao }}">
-            @foreach ($mensagens as $m)
-                @include('kole::partials.toast', ['sev' => $m['sev'], 'titulo' => $m['titulo'], 'detalhe' => $m['detalhe'], 'icone' => $icones[$m['sev']], 'duracao' => $m['sev'] === 'err' ? 8000 : 5000])
+        <div class="kl-toasts kl-toasts--{{ $position }}">
+            @foreach ($messages as $m)
+                @include('kole::partials.toast', ['sev' => $m['sev'], 'title' => $m['title'], 'detail' => $m['detail'], 'icon' => $icons[$m['sev']], 'duration' => $m['sev'] === 'danger' ? 8000 : 5000])
             @endforeach
         </div>
-        @foreach ($icones as $sev => $icone)
-            <template data-lp-toast-modelo="{{ $sev }}">@include('kole::partials.toast', ['sev' => $sev, 'titulo' => '', 'detalhe' => '', 'icone' => $icone, 'duracao' => null])</template>
+        {{-- icons Kole.toast({ icon }) may ask for --}}
+        @foreach (['bell', 'info', 'circle-check', 'circle-x', 'triangle-alert', 'star', 'heart', 'mail', 'message-circle', 'shopping-cart', 'save', 'trash-2', 'upload', 'download'] as $name)
+            <template data-kl-toast-icon="{{ $name }}">{!! \Celke\Kole\Icons::svg($name, 'kl-toast-icon') !!}</template>
+        @endforeach
+        @foreach ($icons as $sev => $icon)
+            <template data-kl-toast-template="{{ $sev }}">@include('kole::partials.toast', ['sev' => $sev, 'title' => '', 'detail' => '', 'icon' => $icon, 'duration' => null])</template>
         @endforeach
     </div>
 @endonce

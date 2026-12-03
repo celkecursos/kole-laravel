@@ -1,0 +1,4 @@
+{{-- Grouped bars: <x-kole::bar-chart title="Vendas por categoria" :data="$rows" :x-axis="['key' => 'category', 'type' => 'category']" :series="[['key' => 'y2025', 'label' => '2025']]" labels-on-bars />. `orientation="horizontal"`: ranking. Takes every <x-kole::chart> prop. --}}
+@props(['series' => [], 'xAxis' => ['key' => 'x', 'type' => 'category'], 'yAxis' => null, 'rightYAxis' => null, 'labelsOnBars' => false, 'orientation' => 'vertical', 'diverging' => false, 'emptyText' => null, 'viewData' => true])
+<x-kole::chart {{ $attributes }} :x-axis="$xAxis" :y-axis="$yAxis" :right-y-axis="$rightYAxis" :labels-on-bars="$labelsOnBars" :orientation="$orientation"
+               :diverging="$diverging" :empty-text="$emptyText" :view-data="$viewData" :series="array_map(fn ($s) => ['type' => 'bar'] + $s, $series)" />

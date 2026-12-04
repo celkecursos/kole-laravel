@@ -515,6 +515,17 @@ return [
                 ['id' => 'qa-list/Basic', 'title' => 'Pergunta respondida pelo professor, outra sem resposta', 'section' => 'basic'],
             ],
         ],
+        'code-block' => [
+            'title' => 'Bloco de código',
+            'summary' => 'Código com a linguagem, o botão Copiar e as cores do tema claro e escuro. O mesmo visual vale para o código dentro de um artigo (article-content).',
+            'icon' => 'code',
+            'key' => 'codeBlock',
+            'examples' => [
+                ['id' => 'code-block/Basic', 'title' => 'Linguagem, sem Copiar e com quebra de linha', 'section' => 'basic'],
+                ['id' => 'code-block/Highlight', 'title' => 'Realce de sintaxe', 'section' => 'highlight'],
+                ['id' => 'code-block/Article', 'title' => 'Código dentro de um artigo', 'section' => 'article'],
+            ],
+        ],
         'quote' => [
             'title' => 'Citação',
             'summary' => 'Trecho destacado com autor e fonte: regra de negócio, depoimento, nota de manual.',

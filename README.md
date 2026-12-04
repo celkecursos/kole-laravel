@@ -271,7 +271,8 @@ Dialog:
 The dialog traps the focus, closes on Esc and on the mask, and gives the focus
 back to whoever opened it. In JavaScript: `Kole.toast({ severity: 'success', title: 'Salvo' })`,
 `await Kole.confirm({ title: 'Remover?', severity: 'danger' })`,
-`Kole.openDialog('id')`, `Kole.setTheme('dark')`. For HTML that arrives later
+`Kole.openDialog('id')`, `Kole.setTheme('dark')`, `Kole.setCodeHighlighter(fn)`
+(see Code and syntax highlighting). For HTML that arrives later
 (HTMX, fetch), `Kole.start(element)` applies the initial state.
 
 ### Page loading
@@ -306,7 +307,7 @@ middle of the screen) until it arrives. Nothing to set up: it comes with kole.js
 | Actions | `button` (with `href` it becomes a link), `row-action`, `button-group`, `button-toolbar`, `close-button` |
 | Form | `form`, `form-section`, `field`, `text-field`, `password-field`, `textarea-field`, `select-field`, `checkbox-field`, `currency-field`, `state-field`, `person-type-field`, `rating` |
 | Data | `table`, `table-sort`, `pagination`, `card`, `card-list`, `list`, `list-item`, `details`, `stat`, `stat-group`, `status`, `badge`, `chip`, `avatar`, `empty-state`, `icon`, `money`, `amounts`, `hide-amounts-button`, `license-plate` |
-| Content | `quote`, `code-block`, `image`, `figure`, `collapsible` |
+| Content | `quote`, `code-block`, `article-content`, `image`, `figure`, `collapsible` |
 | Feedback | `alert`, `dialog`, `confirm`, `toasts`, `progress`, `spinner`, `loading`, `skeleton` |
 
 Names and props follow kole-react (`severity`, `appearance`, `label`,
@@ -345,6 +346,45 @@ in `Celke\Kole\Format::currency()`.
 Icons: the Lucide name (`icon="save"`, `icon="trash-2"`), the same 117
 registered in kole-react. For others: `Icons::register(['rocket' => '<path d="…"/>'])`
 with the content inside the `<svg>` from [lucide.dev](https://lucide.dev/icons).
+
+### Code and syntax highlighting
+
+`code-block` shows code with its language and a Copy button. `article-content`
+does the same for the code inside a text that came as HTML (a blog post saved by
+an editor): kole.js turns each `pre > code` into the `code-block` layout, with
+the language taken from the `language-*` (or `lang-*`) class. The saved HTML
+doesn't change, and without JS the code shows as a plain `pre`.
+`:code-blocks="false"` turns that off.
+
+```blade
+<x-kole::code-block language="php" :code="$snippet" />
+
+<x-kole::article-content>{!! $post->content !!}</x-kole::article-content>
+```
+
+kole has no highlighter of its own (no dependency). It colors the `.token.*`
+classes, the names Prism writes, with the `--code-*` tokens of the theme
+(light and dark, 4.5:1 or more on `--code-bg`), and calls the highlighter the
+app registers. That function gets each `<code>` of a block:
+
+```js
+// only on pages with code: Prism comes from npm, in a chunk of its own
+if (document.querySelector('code[class*="language-"]')) {
+  window.Prism = { manual: true };
+  const { default: Prism } = await import('prismjs');
+  await import('prismjs/components/prism-php');
+  Kole.setCodeHighlighter((code) => Prism.highlightElement(code));
+}
+```
+
+A highlighter registered later colors the blocks already on the page. Without
+one, kole uses `window.Prism.highlightElement` when Prism is on the page. A
+language the highlighter doesn't know leaves the block without colors. The
+tokens are `--code-bg`, `--code-ink`, `--code-comment`, `--code-punctuation`,
+`--code-keyword`, `--code-string`, `--code-number`, `--code-function`,
+`--code-tag`, `--code-attr`, `--code-class`, `--code-variable`, `--code-regex`,
+`--code-inserted` and `--code-deleted`. When printed, the block has no Copy
+button and long lines wrap.
 
 ## Theme and tokens
 

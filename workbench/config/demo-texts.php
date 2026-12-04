@@ -3932,6 +3932,7 @@ return [
                     'chip' => 'Chip',
                     'avatar' => 'Avatar',
                     'licensePlate' => 'Placa',
+                    'codeBlock' => 'Bloco de código',
                     'quote' => 'Citação',
                     'sources' => 'Referências',
                     'alert' => 'Alerta',
@@ -4698,6 +4699,23 @@ return [
                 ],
                 'sections' => [
                     'basic' => 'Básico',
+                ],
+            ],
+            'codeBlock' => [
+                'title' => 'Bloco de código',
+                'texts' => [
+                    'summary' => 'Código com a linguagem, o botão Copiar e as cores do tema claro e escuro. O mesmo visual vale para o código dentro de um artigo (ArticleContent).',
+                    'description' => 'Código com linguagem, Copiar e cores',
+                    'noHighlighter' => 'O kole não tem colorizador próprio: ele pinta as classes .token.* (os nomes que o Prism escreve) com as cores --code-* do tema e chama o colorizador que a aplicação registra. Sem registro, usa o window.Prism se ele estiver na página. Os exemplos abaixo usam um colorizador de demonstração.',
+                    'registerOnDemand' => 'Registre o colorizador só nas páginas com código: o Prism vem do npm em um pedaço de JS à parte.',
+                    'articleHtml' => 'No ArticleContent, `html` recebe o texto salvo por um editor (já sanitizado): cada `pre > code` ganha o layout do CodeBlock, sem mudar o HTML. Em JSX, cada `<pre><code>` vira um CodeBlock. `codeBlocks={false}` desliga.',
+                    'contrast' => 'As cores passam de 4,5:1 sobre --code-bg nos dois temas; o leitor de tela anuncia “Código copiado”.',
+                ],
+                'sections' => [
+                    'basic' => 'Linguagem, sem Copiar e com quebra de linha',
+                    'highlight' => 'Realce de sintaxe',
+                    'article' => 'Código dentro de um artigo',
+                    'articleJsx' => 'Código de um artigo em JSX',
                 ],
             ],
             'quote' => [
@@ -9200,6 +9218,7 @@ return [
                     'chip' => 'Chip',
                     'avatar' => 'Avatar',
                     'licensePlate' => 'License plate',
+                    'codeBlock' => 'Code block',
                     'quote' => 'Quote',
                     'sources' => 'References',
                     'alert' => 'Alert',
@@ -9966,6 +9985,23 @@ return [
                 ],
                 'sections' => [
                     'basic' => 'Basic',
+                ],
+            ],
+            'codeBlock' => [
+                'title' => 'Code block',
+                'texts' => [
+                    'summary' => 'Code with its language, the Copy button and the colors of the light and dark themes. The same look applies to the code inside an article (ArticleContent).',
+                    'description' => 'Code with language, Copy and colors',
+                    'noHighlighter' => 'kole has no highlighter of its own: it colors the .token.* classes (the names Prism writes) with the --code-* colors of the theme and calls the highlighter the app registers. Without one, it uses window.Prism if it is on the page. The examples below use a demo highlighter.',
+                    'registerOnDemand' => 'Register the highlighter only on pages with code: Prism comes from npm in a separate JS chunk.',
+                    'articleHtml' => 'In ArticleContent, `html` takes the text saved by an editor (already sanitized): each `pre > code` gets the CodeBlock layout without changing the HTML. In JSX, each `<pre><code>` becomes a CodeBlock. `codeBlocks={false}` turns it off.',
+                    'contrast' => 'The colors pass 4.5:1 on --code-bg in both themes; the screen reader announces “Code copied”.',
+                ],
+                'sections' => [
+                    'basic' => 'Language, without Copy and wrapping lines',
+                    'highlight' => 'Syntax highlighting',
+                    'article' => 'Code inside an article',
+                    'articleJsx' => 'Article code in JSX',
                 ],
             ],
             'quote' => [
@@ -14468,6 +14504,7 @@ return [
                     'chip' => 'Chip',
                     'avatar' => 'Avatar',
                     'licensePlate' => 'Matrícula',
+                    'codeBlock' => 'Bloque de código',
                     'quote' => 'Cita',
                     'sources' => 'Referencias',
                     'alert' => 'Alerta',
@@ -15234,6 +15271,23 @@ return [
                 ],
                 'sections' => [
                     'basic' => 'Básico',
+                ],
+            ],
+            'codeBlock' => [
+                'title' => 'Bloque de código',
+                'texts' => [
+                    'summary' => 'Código con el lenguaje, el botón Copiar y los colores del tema claro y oscuro. El mismo aspecto vale para el código dentro de un artículo (ArticleContent).',
+                    'description' => 'Código con lenguaje, Copiar y colores',
+                    'noHighlighter' => 'kole no tiene resaltador propio: pinta las clases .token.* (los nombres que escribe Prism) con los colores --code-* del tema y llama al resaltador que registra la aplicación. Sin registro, usa window.Prism si está en la página. Los ejemplos de abajo usan un resaltador de demostración.',
+                    'registerOnDemand' => 'Registre el resaltador solo en las páginas con código: Prism viene de npm en un trozo de JS aparte.',
+                    'articleHtml' => 'En ArticleContent, `html` recibe el texto guardado por un editor (ya sanitizado): cada `pre > code` recibe el diseño del CodeBlock, sin cambiar el HTML. En JSX, cada `<pre><code>` se convierte en un CodeBlock. `codeBlocks={false}` lo desactiva.',
+                    'contrast' => 'Los colores superan 4,5:1 sobre --code-bg en los dos temas; el lector de pantalla anuncia “Código copiado”.',
+                ],
+                'sections' => [
+                    'basic' => 'Lenguaje, sin Copiar y con salto de línea',
+                    'highlight' => 'Resaltado de sintaxis',
+                    'article' => 'Código dentro de un artículo',
+                    'articleJsx' => 'Código de un artículo en JSX',
                 ],
             ],
             'quote' => [

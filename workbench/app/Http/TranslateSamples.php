@@ -168,12 +168,13 @@ class TranslateSamples
 
                 continue;
             }
-            $part = preg_replace_callback('/>([^<>]*\p{L}[^<>]*)</u', function ($m) use ($lang) {
-                $raw = $m[1];
+            // the text next to an inline <code> sits at the start or the end of the piece (no > or <)
+            $part = preg_replace_callback('/(^|>)([^<>]*\p{L}[^<>]*)(?=<|$)/u', function ($m) use ($lang) {
+                $raw = $m[2];
                 $plain = html_entity_decode(trim($raw), ENT_QUOTES | ENT_HTML5, 'UTF-8');
                 $new = self::text($plain, $lang);
 
-                return $new === $plain ? $m[0] : '>'.str_replace(trim($raw), e($new), $raw).'<';
+                return $new === $plain ? $m[0] : $m[1].str_replace(trim($raw), e($new), $raw);
             }, $part);
             $part = preg_replace_callback('/(\s(?:aria-label|title|placeholder|alt|data-kl-tooltip|data-title|data-name|data-detail|data-wb-[a-z-]+|data-kl-match-message|data-kl-placeholder|data-empty|data-kl-suggestion)=")([^"]*)"/u', function ($m) use ($lang) {
                 $plain = html_entity_decode($m[2], ENT_QUOTES | ENT_HTML5, 'UTF-8');

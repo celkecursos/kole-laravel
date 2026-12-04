@@ -2,6 +2,14 @@
 
 Traducción del [CHANGELOG.md](CHANGELOG.md) (el original, en inglés).
 
+## 1.4.1
+
+CSS de [kole-react 1.3.1](https://github.com/celkecursos/kole-react/blob/main/CHANGELOG.es.md).
+
+- `code-block`: la regla que mantiene el código del tamaño del bloque es más
+  específica y ya no depende del orden del CSS (la del `message`,
+  `.kl-message-content code`, podía achicarlo). Sin cambio visible en la 1.4.0.
+
 ## 1.4.0
 
 CSS de [kole-react 1.3.0](https://github.com/celkecursos/kole-react/blob/main/CHANGELOG.es.md).

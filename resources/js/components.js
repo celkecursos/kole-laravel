@@ -5,6 +5,8 @@
 
    - [data-kl-vars]            sizes from data, applied through CSSOM
    - [data-kl-copy]            CodeBlock's copy button
+   - [data-kl-article-code]    ArticleContent: each pre > code of the text gets the CodeBlock layout
+   - .kl-code-block code       syntax highlighting by the app's highlighter (setCodeHighlighter)
    - [data-kl-amounts]         area whose amounts (Money) hide/show
    - [data-kl-amounts-toggle]  the eye button of that area
    - .kl-rating[data-kl-rating] editable star rating (hidden radios)
@@ -36,7 +38,8 @@ function applyVars(el) {
 /* ---------- CodeBlock: copy ---------- */
 async function copyCode(button) {
   const block = button.closest('.kl-code-block');
-  const code = block?.querySelector('code');
+  // a pre without code (old HTML of an article) copies the pre itself
+  const code = block?.querySelector('code') ?? block?.querySelector('pre');
   if (!code) return;
   try {
     await navigator.clipboard.writeText(code.textContent ?? '');
@@ -58,6 +61,82 @@ async function copyCode(button) {
     button.setAttribute('aria-label', msg('copyCode'));
     if (live) live.textContent = '';
   }, 2000);
+}
+
+/* ---------- CodeBlock: syntax highlighting ----------
+   kole doesn't highlight (no dependency): it calls the function the app registers with
+   Kole.setCodeHighlighter(fn), which receives the <code>; without one, window.Prism.highlightElement
+   if Prism is on the page. The colors of the .token.* classes come from the --code-* tokens. */
+let codeHighlighter = null;
+
+function highlighterNow() {
+  if (codeHighlighter) return codeHighlighter;
+  const prism = window.Prism;
+  return typeof prism?.highlightElement === 'function' ? (code) => prism.highlightElement(code) : null;
+}
+
+function highlightCode(code) {
+  if (code.hasAttribute('data-kl-code-highlighted')) return;
+  const highlight = highlighterNow();
+  if (!highlight) return;
+  try {
+    highlight(code);
+    code.setAttribute('data-kl-code-highlighted', '');
+  } catch {
+    // a highlighter error leaves the code without colors; the page goes on
+  }
+}
+
+function highlightAll(root = doc) {
+  const selector = '.kl-code-block pre > code';
+  const codes = [...(root instanceof Element && root.matches(selector) ? [root] : []), ...root.querySelectorAll(selector)];
+  codes.forEach(highlightCode);
+}
+
+/**
+ * Registers the app's highlighter (it gets each <code> of a CodeBlock) and highlights the blocks
+ * already on the page that have no colors yet; the next ones get it when they're started.
+ * Kole.setCodeHighlighter((code) => Prism.highlightElement(code))  ·  null removes it.
+ */
+export function setCodeHighlighter(fn) {
+  codeHighlighter = typeof fn === 'function' ? fn : null;
+  highlightAll();
+}
+
+/* ---------- ArticleContent: the code of the text in the CodeBlock layout ---------- */
+const HIDDEN_LANGUAGES = ['none', 'plain', 'plaintext', 'text', 'txt'];
+const LANGUAGE_NAMES = { markup: 'html' };
+
+/** "language-php" / "lang-php" of the code or of the pre; '' without one. */
+function languageOf(...elements) {
+  for (const el of elements) {
+    const match = el?.className.match(/(?:^|\s)lang(?:uage)?-([\w+#.-]+)/);
+    if (match) return match[1].toLowerCase();
+  }
+  return '';
+}
+
+function mountArticleCode(article) {
+  const bar = article.querySelector(':scope > template[data-kl-code-bar]');
+  article.querySelectorAll('pre').forEach((pre) => {
+    // only the pre of this article's text, once, and not one already inside a CodeBlock
+    if (pre.hasAttribute('data-kl-code-ready') || pre.closest('.kl-code-block') || pre.closest('[data-kl-article-code]') !== article) return;
+    pre.setAttribute('data-kl-code-ready', '');
+    const code = pre.querySelector(':scope > code');
+    const language = languageOf(code, pre);
+    const block = doc.createElement('div');
+    block.className = 'kl-code-block';
+    if (language) block.setAttribute('data-language', language);
+    pre.before(block);
+    if (bar) block.append(bar.content.cloneNode(true));
+    const name = block.querySelector('.kl-code-block-lang');
+    if (name) name.textContent = HIDDEN_LANGUAGES.includes(language) ? '' : LANGUAGE_NAMES[language] ?? language;
+    pre.classList.add('kl-code-block-pre');
+    if (!pre.hasAttribute('tabindex')) pre.setAttribute('tabindex', '0');
+    const live = block.querySelector('[data-kl-copy-live]');
+    if (live) block.insertBefore(pre, live);
+    else block.append(pre);
+  });
 }
 
 /* ---------- Money: hide amounts ---------- */
@@ -254,6 +333,8 @@ const gallery = {
 export function startComponents(root = doc) {
   const all = (selector) => [...(root instanceof Element && root.matches(selector) ? [root] : []), ...root.querySelectorAll(selector)];
   all('[data-kl-vars]').forEach(applyVars);
+  all('[data-kl-article-code]').forEach(mountArticleCode);
+  highlightAll(root);
   all('[data-kl-amounts]').forEach(amounts.start);
   all('.kl-rating[data-kl-rating]').forEach((r) => rating.paint(r, rating.checked(r)));
   all('[data-kl-gallery-show]').forEach((b) => {

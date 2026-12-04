@@ -1,5 +1,24 @@
 # Changelog
 
+Also in [Portuguese](CHANGELOG.pt-BR.md) and [Spanish](CHANGELOG.es.md).
+
+## 1.4.0
+
+CSS from [kole-react 1.3.0](https://github.com/celkecursos/kole-react/blob/main/CHANGELOG.en.md).
+
+- Syntax highlighting colors: `--code-*` tokens (light and dark, 4.5:1 or more
+  on `--code-bg`) for the `.token.*` classes (the names Prism writes), in
+  `code-block` and in the code of `article-content`. kole still has no
+  highlighter: `Kole.setCodeHighlighter(fn)` registers the app's (it gets each
+  `<code>`; registered later, it colors the blocks already on the page). Without
+  one, kole uses `window.Prism.highlightElement` if Prism is on the page.
+- `article-content`: each `pre > code` of the text gets the `code-block`
+  layout (language from the `language-*` class, Copy button, scroll), without
+  changing the saved HTML; `:code-blocks="false"` turns it off. A long line of
+  code no longer widens the page (the article shrinks with its column), and
+  `code` inside a paragraph has its own style.
+- `code-block` when printed: no Copy button, long lines wrap.
+
 ## 1.3.0
 
 CSS from [kole-react 1.2.0](https://github.com/celkecursos/kole-react/blob/main/CHANGELOG.en.md).

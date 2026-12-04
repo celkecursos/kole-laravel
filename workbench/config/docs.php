@@ -59,6 +59,7 @@ return [
             ['key' => 'menu.docs.items.avatar', 'label' => 'Avatar', 'slug' => 'avatar', 'desc' => 'Foto ou iniciais'],
             ['key' => 'menu.docs.items.licensePlate', 'label' => 'Placa', 'slug' => 'license-plate', 'desc' => 'Placa de veículo Mercosul'],
             ['key' => 'menu.docs.items.quote', 'label' => 'Citação', 'slug' => 'quote', 'desc' => 'Trecho destacado com autor'],
+            ['key' => 'menu.docs.items.codeBlock', 'label' => 'Bloco de código', 'slug' => 'code-block', 'desc' => 'Código com linguagem, Copiar e cores'],
             ['key' => 'menu.docs.items.sources', 'label' => 'Referências', 'slug' => 'sources', 'desc' => 'Fontes de uma resposta'],
         ]],
         ['key' => 'menu.docs.categories.feedback', 'label' => 'Feedback', 'icon' => 'bell', 'items' => [

@@ -30,7 +30,7 @@ const DARK_QUERY = '(prefers-color-scheme: dark)';
 const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
-import { startComponentEvents, startComponents } from './components.js';
+import { setCodeHighlighter, startComponentEvents, startComponents } from './components.js';
 import { startFieldEvents, startFields } from './fields.js';
 import { startWidgetEvents, startWidgets } from './widgets.js';
 import { startBoardEvents, startBoards } from './board.js';
@@ -1000,6 +1000,7 @@ const Kole = {
   calendar: calendarApi,
   formatVideoTime,
   pageLoading,
+  setCodeHighlighter,
   toast: (options) => toasts.show(options),
   confirm: (options) => confirm.ask(options),
   openDialog: (id) => dialogs.open(id),

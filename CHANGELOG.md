@@ -2,6 +2,14 @@
 
 Also in [Portuguese](CHANGELOG.pt-BR.md) and [Spanish](CHANGELOG.es.md).
 
+## 1.4.1
+
+CSS from [kole-react 1.3.1](https://github.com/celkecursos/kole-react/blob/main/CHANGELOG.en.md).
+
+- `code-block`: the rule that keeps the code at the block's size is more
+  specific, so it no longer depends on the order of the CSS (the `message` one,
+  `.kl-message-content code`, could make it smaller). No visible change in 1.4.0.
+
 ## 1.4.0
 
 CSS from [kole-react 1.3.0](https://github.com/celkecursos/kole-react/blob/main/CHANGELOG.en.md).

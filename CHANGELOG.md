@@ -2,6 +2,14 @@
 
 Also in [Portuguese](CHANGELOG.pt-BR.md) and [Spanish](CHANGELOG.es.md).
 
+## 1.4.2
+
+CSS from [kole-react 1.3.2](https://github.com/celkecursos/kole-react/blob/main/CHANGELOG.en.md).
+
+- `section-header` with the `action` slot: the action shrinks to the available
+  width. On a phone, a `search-input` in the action overflowed the edge of the
+  screen.
+
 ## 1.4.1
 
 CSS from [kole-react 1.3.1](https://github.com/celkecursos/kole-react/blob/main/CHANGELOG.en.md).

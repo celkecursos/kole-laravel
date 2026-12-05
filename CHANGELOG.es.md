@@ -2,6 +2,14 @@
 
 Traducción del [CHANGELOG.md](CHANGELOG.md) (el original, en inglés).
 
+## 1.4.2
+
+CSS de [kole-react 1.3.2](https://github.com/celkecursos/kole-react/blob/main/CHANGELOG.es.md).
+
+- `section-header` con el slot `action`: la acción se encoge hasta el ancho
+  disponible. En un celular, un `search-input` en la acción se salía del borde
+  de la pantalla.
+
 ## 1.4.1
 
 CSS de [kole-react 1.3.1](https://github.com/celkecursos/kole-react/blob/main/CHANGELOG.es.md).

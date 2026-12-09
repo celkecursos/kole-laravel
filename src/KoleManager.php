@@ -64,10 +64,29 @@ class KoleManager
         return $this;
     }
 
+    /**
+     * Which menu item the page belongs to, when its address isn't under the item's address
+     * (e.g. `/positions/7/ranking` is part of "Concursos" at `/public-tenders`): the path of that
+     * item. The sidebar and the automatic breadcrumb (<x-kole::form breadcrumb>,
+     * <x-kole::page-header breadcrumb>) use it instead of the request's path. Kept in the request,
+     * so it doesn't leak to the next one (Octane). Without an argument, returns the current value.
+     */
+    public function currentRoute(?string $path = null): ?string
+    {
+        $request = request();
+        if (func_num_args() === 0) {
+            return $request->attributes->get('kole.current_route');
+        }
+        $request->attributes->set('kole.current_route', $path);
+
+        return $path;
+    }
+
     /** The menu built for the current page (routes and permissions already filtered). */
     public function resolvedMenu(?string $currentRoute = null, Closure|array|null $definition = null): Menu
     {
         $definition ??= $this->menu;
+        $currentRoute ??= $this->currentRoute();
 
         return new Menu($definition instanceof Closure ? (array) $definition() : $definition, $currentRoute);
     }
@@ -147,6 +166,10 @@ class KoleManager
         if (! $end || Url::path($end['route'] ?? null) === Url::path($first['route'])) {
             return [$first];
         }
+
+        // a section, a group and its item with the same name ("Concursos" › "Concursos" ›
+        // "Concursos") show once: the last one, which is the one with the link
+        $path = array_values(array_filter($path, fn ($step, $i) => ! isset($path[$i + 1]) || $path[$i + 1]['label'] !== $step['label'], ARRAY_FILTER_USE_BOTH));
 
         return [$first, ...$path];
     }

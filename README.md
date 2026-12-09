@@ -164,6 +164,12 @@ current page (on `/orders/new`, "Novo pedido" beats "Pedidos"; on
 active item's group already comes open, and the breadcrumb (`breadcrumb` on
 the header) comes from the same path: Início › Cadastros › Tabelas › Categorias.
 
+A page whose address isn't under its item's (e.g. `/positions/7/ranking`, part
+of "Concursos" at `/public-tenders`) says which item it belongs to with
+`Kole::currentRoute('/public-tenders')` (the item's path), before the content
+renders — in the controller, a middleware or a view composer. The sidebar and
+the automatic breadcrumb use it instead of the request's path.
+
 User menu items: `label`, `icon`, `href`, `method` (`post`, `delete`… become a
 `<form>` with CSRF), `destructive`, `dividerBefore`, `target` (`_blank`) and
 `confirm` (confirmation message).

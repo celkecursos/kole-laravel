@@ -13,6 +13,11 @@
     `readOnly`: disabled fields and no Save. `files`: sends uploads
     (multipart). Slot `actions`: extra buttons before Cancel/Save.
     `menu`: [['id', 'label', 'icon', 'href', 'pendingCount', 'disabled']] + `activeMenu`.
+
+    `plain`: the same frame (header, side menu, sections) without the <form>, CSRF and the
+    Cancel/Save footer — for a view screen, or a page of the menu that holds several forms of its
+    own (or rows with a remove button, which can't sit inside another form). Slot `headerActions`:
+    buttons on the right of the header (e.g. Edit and Remove on a view screen).
 --}}
 @props([
     'title' => '',
@@ -33,6 +38,7 @@
     'pendingCount' => null,
     'id' => null,
     'bag' => 'default',
+    'plain' => false,
 ])
 @php
     $formId = $id ?? 'kl-form-'.\Illuminate\Support\Str::random(6);
@@ -42,7 +48,8 @@
     $errorList = session('errors');
     $pendingCount ??= $errorList instanceof \Illuminate\Support\ViewErrorBag && $errorList->getBag($bag)->any() ? $errorList->getBag($bag)->count() : null;
     $hasExtraActions = isset($actions) && $actions->isNotEmpty();
-    $hasActions = $defaultActions || $hasExtraActions;
+    $hasActions = ! $plain && ($defaultActions || $hasExtraActions);
+    $hasHeaderActions = isset($headerActions) && $headerActions->isNotEmpty();
     $menu = \Celke\Kole\Legacy::keys($menu);
     $withMenu = ! empty($menu);
 @endphp
@@ -71,6 +78,9 @@
                         <x-kole::breadcrumb class="kl-header-breadcrumb" :extras="is_array($breadcrumb) ? $breadcrumb : []" />
                     @endif
                 </div>
+                @if ($hasHeaderActions)
+                    <div class="kl-header-actions">{{ $headerActions }}</div>
+                @endif
             </div>
         </header>
     </div>
@@ -102,6 +112,9 @@
             </aside>
         @endif
         <div class="kl-form-col">
+            @if ($plain)
+                <div id="{{ $formId }}" class="kl-form-sections">{{ $slot }}</div>
+            @else
             <form id="{{ $formId }}" class="kl-form-sections" method="{{ $formMethod }}" @if ($action) action="{{ \Celke\Kole\Url::link($action) }}" @endif
                   @if ($files) enctype="multipart/form-data" @endif novalidate>
                 @if ($formMethod === 'POST')
@@ -116,6 +129,7 @@
                     {{ $slot }}
                 @endif
             </form>
+            @endif
             @if ($hasActions && $actionsPosition !== 'fixed')
                 <div class="kl-form-section kl-form-actions">@include('kole::partials.form-footer', $footerData)</div>
             @endif

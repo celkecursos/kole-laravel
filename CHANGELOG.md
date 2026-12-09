@@ -32,6 +32,17 @@ CSS from [kole-react 1.4.0](https://github.com/celkecursos/kole-react/blob/main/
   the form. `Kole.setFieldError(control, message)` does it for one field (an
   empty message clears it). It also works on `checkbox-field`.
 - `tabs`: link tabs (`href`) are no longer underlined.
+- `form`: `plain` keeps the frame (header, side menu, sections) without the
+  `<form>`, CSRF and the Cancel/Save footer — for a view screen, or a menu
+  page that holds several forms of its own (or rows with a remove button). The
+  `headerActions` slot puts buttons on the right of the header. Laravel only.
+- `Kole::currentRoute($path)`: the app says which menu item the page belongs to
+  when its address isn't under the item's (e.g. a ranking page that is part of
+  "Exams"). The sidebar and the automatic breadcrumb use it instead of the
+  request's path; it lives in the request (Octane). Laravel only.
+- `breadcrumb`: a section, group and item with the same name ("Concursos" ›
+  "Concursos" › "Concursos") show once, keeping the step with the link.
+- `form`: on a phone, the side menu takes the full width (kole-react 1.4.0).
 
 ## 1.4.2
 

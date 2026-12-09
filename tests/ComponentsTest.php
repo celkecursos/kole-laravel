@@ -101,6 +101,22 @@ class ComponentsTest extends TestCase
         $this->assertStringContainsString('href="/usuarios"', $html);
     }
 
+    public function test_plain_form_keeps_the_frame_without_the_form(): void
+    {
+        $html = $this->render(<<<'BLADE'
+            <x-kole::form title="Usuário" plain :menu="[['id' => 'dados', 'label' => 'Dados', 'href' => '/usuarios/1']]" active-menu="dados">
+                <x-slot:headerActions><a href="/usuarios/1/editar">Editar</a></x-slot:headerActions>
+                <form method="POST" action="/usuarios/1/foto">conteúdo</form>
+            </x-kole::form>
+            BLADE);
+
+        $this->assertSame(1, substr_count($html, '<form'), 'only the form of the slot');
+        $this->assertStringNotContainsString('name="_token"', $html);
+        $this->assertStringNotContainsString('kl-form-actions', $html);
+        $this->assertMatchesRegularExpression('#class="kl-form-menu-item is-on"\s+href="/usuarios/1"\s+aria-current="page"#', $html);
+        $this->assertMatchesRegularExpression('#<div class="kl-header-actions"><a href="/usuarios/1/editar">Editar</a></div>#', $html);
+    }
+
     public function test_laravel_pagination(): void
     {
         $p = new LengthAwarePaginator(range(1, 10), 95, 10, 5, ['path' => '/usuarios']);

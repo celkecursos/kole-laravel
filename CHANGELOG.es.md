@@ -34,6 +34,21 @@ CSS de [kole-react 1.4.0](https://github.com/celkecursos/kole-react/blob/main/CH
   en el formulario. `Kole.setFieldError(control, message)` lo hace para un
   campo (mensaje vacío limpia). También funciona en `checkbox-field`.
 - `tabs`: las pestañas con enlace (`href`) ya no aparecen subrayadas.
+- `form`: `plain` mantiene el marco (encabezado, menú lateral, secciones) sin
+  el `<form>`, el CSRF y el pie Cancelar/Guardar — para una pantalla de
+  visualización, o una página del menú con varios formularios propios (o
+  filas con botón de eliminar). El slot `headerActions` pone botones a la
+  derecha del encabezado. Solo en Laravel.
+- `Kole::currentRoute($path)`: la app indica a qué ítem del menú pertenece la
+  página cuando su dirección no está bajo la del ítem (p. ej. una página de
+  ranking que forma parte de "Concursos"). El menú lateral y el breadcrumb
+  automático usan esa ruta en lugar de la de la solicitud; queda guardada en
+  la solicitud (Octane). Solo en Laravel.
+- `breadcrumb`: sección, grupo e ítem con el mismo nombre ("Concursos" ›
+  "Concursos" › "Concursos") aparecen una sola vez, manteniendo el paso con
+  enlace.
+- `form`: en el celular, el menú lateral ocupa todo el ancho (kole-react
+  1.4.0).
 
 ## 1.4.2
 

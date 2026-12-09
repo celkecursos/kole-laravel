@@ -31,7 +31,7 @@ const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 import { setCodeHighlighter, startComponentEvents, startComponents } from './components.js';
-import { startFieldEvents, startFields } from './fields.js';
+import { setFieldError, setFieldErrors, startFieldEvents, startFields } from './fields.js';
 import { startWidgetEvents, startWidgets } from './widgets.js';
 import { startBoardEvents, startBoards } from './board.js';
 import { startKanbanEvents, startKanbans } from './kanban.js';
@@ -1001,6 +1001,8 @@ const Kole = {
   formatVideoTime,
   pageLoading,
   setCodeHighlighter,
+  setFieldError,
+  setFieldErrors,
   toast: (options) => toasts.show(options),
   confirm: (options) => confirm.ask(options),
   openDialog: (id) => dialogs.open(id),

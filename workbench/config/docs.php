@@ -228,6 +228,15 @@ return [
                 ['key' => 'menu.items.siteCourseHtmlNoTimer', 'label' => 'Curso em HTML (sem contador)', 'route' => '/site/courses/course-html-2'],
                 ['key' => 'menu.items.siteFreeMaterial', 'label' => 'Material gratuito', 'route' => '/site/free-material'],
             ]],
+            ['key' => 'menu.items.siteGroupExams', 'label' => 'Concursos', 'icon' => 'landmark', 'children' => [
+                ['key' => 'menu.items.siteExams', 'label' => 'Concursos', 'route' => '/site/exams'],
+                ['key' => 'menu.items.siteExamsNews', 'label' => 'Notícias', 'route' => '/site/exams/news'],
+                ['key' => 'menu.items.siteExamsArticle', 'label' => 'Notícia', 'route' => '/site/exams/article'],
+                ['key' => 'menu.items.siteExamsRanking', 'label' => 'Ranking de cargos', 'route' => '/site/exams/ranking'],
+                ['key' => 'menu.items.siteExamsPosition', 'label' => 'Ranking do cargo', 'route' => '/site/exams/ranking-position'],
+                ['key' => 'menu.items.siteExamsFlashcards', 'label' => 'Flashcards', 'route' => '/site/exams/flashcards'],
+                ['key' => 'menu.items.siteExamsMaterial', 'label' => 'Material de estudo', 'route' => '/site/exams/material'],
+            ]],
             ['key' => 'menu.items.siteGroupLegal', 'label' => 'Legais', 'icon' => 'shield', 'children' => [
                 ['key' => 'menu.items.siteTerms', 'label' => 'Termos de uso', 'route' => '/site/terms'],
                 ['key' => 'menu.items.sitePrivacy', 'label' => 'Política de Privacidade', 'route' => '/site/privacy'],

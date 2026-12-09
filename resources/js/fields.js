@@ -30,9 +30,21 @@ const emit = (el, type = 'change', detail) => el.dispatchEvent(new CustomEvent(t
 
 /* ---------- field message (error / warning / back to the tooltip) ---------- */
 function setMessage(control, kind, text) {
-  const box = control.closest('.kl-field');
+  // an error from the server (setFieldError) stays while the value is the one that was sent: the
+  // browser's own check (e.g. on blur) must not wipe it, nor move the layout under the next click
+  const server = control.dataset?.klServerError;
+  if (kind !== 'error' && server !== undefined) {
+    if (sentValue(control) === control.dataset.klServerValue) {
+      kind = 'error';
+      text = server;
+    } else {
+      forgetServerError(control);
+    }
+  }
+  // a checkbox-field has no .kl-field: its message goes after the label, inside .kl-check-wrap
+  const box = control.closest('.kl-field') ?? control.closest('.kl-check-wrap');
   if (!box) return;
-  const ctl = box.querySelector(':scope > .kl-field-ctl');
+  const ctl = box.querySelector(':scope > .kl-field-ctl, :scope > .kl-check');
   const old = [...box.children].find((c) => c.classList.contains('kl-field-msg') && !c.hasAttribute('data-kl-caps-warning'));
   if (!('klTooltip' in box.dataset)) box.dataset.klTooltip = old?.classList.contains('kl-field-msg--tooltip') ? old.textContent.trim() : '';
   const id = old?.id || (control.id ? `${control.id}-msg` : '');
@@ -63,6 +75,72 @@ function setMessage(control, kind, text) {
   else control.removeAttribute('aria-invalid');
   if (node && id) control.setAttribute('aria-describedby', id);
   else control.removeAttribute('aria-describedby');
+}
+
+/* ---------- errors from the server (fetch/AJAX): same look as the validation ---------- */
+const sentValue = (control) => (control.type === 'checkbox' || control.type === 'radio' ? String(control.checked) : String(control.value ?? ''));
+function forgetServerError(control) {
+  delete control.dataset.klServerError;
+  delete control.dataset.klServerValue;
+}
+
+// Laravel's key (items.0.name) → the input's name (items[0][name])
+const fieldName = (key) => String(key).replace(/\.([^.]+)/g, '[$1]');
+
+function fieldControl(form, key) {
+  const name = fieldName(key);
+  const found = form.querySelectorAll(`[name="${CSS.escape(name)}"], [name="${CSS.escape(name)}[]"]`);
+  // a checkbox-field also has the hidden input with the same name: the visible control wins; only
+  // a hidden input (e.g. a captcha token) has nowhere to show the message, so it counts as missing
+  return [...found].find((el) => el.type !== 'hidden') ?? null;
+}
+
+/**
+ * Shows (or clears, with an empty message) the error of one field, like kole's own validation:
+ * red frame, aria-invalid and the message below. The message goes away when the person edits it.
+ */
+export function setFieldError(control, message) {
+  if (!control) return;
+  const text = Array.isArray(message) ? message[0] : message;
+  forgetServerError(control);
+  if (!text) {
+    setMessage(control, null);
+    return;
+  }
+  setMessage(control, 'error', text);
+  control.dataset.klServerError = text;
+  control.dataset.klServerValue = sentValue(control);
+  // the person changed the value: the server's message no longer applies (kole's own check stays)
+  const changed = () => {
+    if (control.dataset.klServerError === undefined) return;
+    const shown = control.getAttribute('aria-invalid') === 'true';
+    forgetServerError(control);
+    if (shown) setMessage(control, null);
+  };
+  control.addEventListener(control.type === 'checkbox' || control.type === 'radio' ? 'change' : 'input', changed, { once: true });
+}
+
+/**
+ * The `errors` of a Laravel 422 response ({ email: ['…'], 'items.0.name': ['…'] }) on the form's
+ * fields. Errors of the previous attempt are cleared first. Returns the keys without a field in
+ * the form (to show elsewhere, e.g. in an alert).
+ */
+export function setFieldErrors(form, errors = {}) {
+  form.querySelectorAll('[data-kl-server-error]').forEach(forgetServerError);
+  form.querySelectorAll('[aria-invalid="true"]').forEach((el) => setMessage(el, null));
+  const missing = [];
+  let first = null;
+  for (const [key, message] of Object.entries(errors ?? {})) {
+    const control = fieldControl(form, key);
+    if (!control) {
+      missing.push(key);
+      continue;
+    }
+    setFieldError(control, message);
+    first ??= control;
+  }
+  first?.focus({ preventScroll: false });
+  return missing;
 }
 
 /* ---------- masks and the Brazilian rules (same as kole-react's validators.ts) ---------- */

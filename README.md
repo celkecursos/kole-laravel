@@ -272,7 +272,10 @@ The dialog traps the focus, closes on Esc and on the mask, and gives the focus
 back to whoever opened it. In JavaScript: `Kole.toast({ severity: 'success', title: 'Salvo' })`,
 `await Kole.confirm({ title: 'Remover?', severity: 'danger' })`,
 `Kole.openDialog('id')`, `Kole.setTheme('dark')`, `Kole.setCodeHighlighter(fn)`
-(see Code and syntax highlighting). For HTML that arrives later
+(see Code and syntax highlighting). For a form sent by `fetch`,
+`Kole.setFieldErrors(form, data.errors)` shows the errors of a Laravel 422 on
+their fields, like kole's own validation, and returns the keys with no field in
+the form (`Kole.setFieldError(control, message)` for one field). For HTML that arrives later
 (HTMX, fetch), `Kole.start(element)` applies the initial state.
 
 ### Page loading

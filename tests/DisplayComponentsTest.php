@@ -335,5 +335,37 @@ class DisplayComponentsTest extends TestCase
         $this->assertStringContainsString('data-resume-at="0"', $this->render('<x-kole::video-player src="/a.mp4" :resume-at="0" />'));
         $this->assertStringNotContainsString('data-resume-at', $this->render('<x-kole::video-player src="/a.mp4" :resume-at="null" />'));
     }
+
+    public function test_list_item_link_attributes_go_on_the_link(): void
+    {
+        $html = $this->render('<x-kole::list><x-kole::list-item href="/apostila" :link-attributes="[\'rel\' => \'sponsored nofollow\', \'target\' => \'_blank\']">Apostila</x-kole::list-item></x-kole::list>');
+        $this->assertMatchesRegularExpression('#<a class="kl-list-body kl-list-body--action" href="/apostila"\s+rel="sponsored nofollow" target="_blank">#', $html);
+        $this->assertStringNotContainsString('<li class="kl-list-item" rel', $html);
+    }
+
+    public function test_search_input_hidden_fields_and_clear_button(): void
+    {
+        $html = $this->render('<x-kole::search-input action="/blog" value="enfermeiro" :hidden="[\'regiao\' => \'sul\', \'vazio\' => \'\']" clearable />');
+        $this->assertStringContainsString('<input type="hidden" name="regiao" value="sul">', $html);
+        $this->assertStringNotContainsString('name="vazio"', $html);
+        // the × goes to the same address without the term, keeping the filter
+        $this->assertStringContainsString('<a class="kl-search-input-clear" href="/blog?regiao=sul"', $html);
+
+        // nothing typed: no × (clearing an empty field does nothing)
+        $this->assertStringNotContainsString('kl-search-input-clear', $this->render('<x-kole::search-input clearable />'));
+    }
+
+    public function test_section_header_title_id(): void
+    {
+        $html = $this->render('<x-kole::section-header title="Novidades" title-id="novidades" />');
+        $this->assertMatchesRegularExpression('#<h2 class="kl-header-section-title"\s+id="novidades"\s*>Novidades</h2>#', $html);
+        $this->assertStringNotContainsString(' id=', $this->render('<x-kole::section-header title="Novidades" />'));
+    }
+
+    public function test_checkbox_label_from_the_slot(): void
+    {
+        $html = $this->render('<x-kole::checkbox-field name="accept_terms" required>Aceito os <a href="/termos">Termos</a></x-kole::checkbox-field>');
+        $this->assertStringContainsString('<span class="kl-check-label">Aceito os <a href="/termos">Termos</a><span class="kl-field-required"', $html);
+    }
 }
 

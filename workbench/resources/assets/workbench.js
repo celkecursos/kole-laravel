@@ -1337,3 +1337,15 @@ function demoHighlight(code) {
 }
 
 window.Kole?.setCodeHighlighter(demoHighlight);
+
+// Site > Concursos > Flashcards: the hero card flips between question and answer (kole-react's useState)
+doc.addEventListener('click', (e) => {
+  const card = e.target.closest?.('[data-wb-flashcard]');
+  if (!card) return;
+  const flipped = card.getAttribute('aria-pressed') !== 'true';
+  card.setAttribute('aria-pressed', String(flipped));
+  card.setAttribute('aria-label', flipped ? card.dataset.labelAnswer : card.dataset.labelQuestion);
+  card.querySelectorAll('[data-side]').forEach((el) => {
+    el.hidden = el.dataset.side !== (flipped ? 'answer' : 'question');
+  });
+});

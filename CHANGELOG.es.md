@@ -2,6 +2,38 @@
 
 Traducción del [CHANGELOG.md](CHANGELOG.md) (el original, en inglés).
 
+## 1.5.0
+
+CSS de [kole-react 1.4.0](https://github.com/celkecursos/kole-react/blob/main/CHANGELOG.es.md).
+
+- `article-content`: las tablas del texto (HTML de un editor) tienen estilo
+  propio: fila de encabezado en los colores `--thead-*`, una línea entre las
+  filas, y una tabla ancha se desplaza de lado en vez de ensanchar la columna.
+- `content-card` en el formato `row` acepta el slot `media`: una foto 16:9 en
+  una primera columna, a la izquierda del texto (arriba, en el celular), con el
+  `aside` todavía a la derecha.
+- Íconos `book-open` y `newspaper`.
+- `list-item`: `linkAttributes` pone atributos en el `<a>` de un ítem con
+  enlace (p. ej. `rel="sponsored nofollow"`, `target`); los demás quedan en el
+  `<li>`.
+- `search-input`: `hidden` (nombre => valor) envía campos junto con la
+  búsqueda, como un filtro ya aplicado (los valores vacíos quedan fuera);
+  `clearable` muestra una × que lleva a la misma dirección sin el término
+  (los campos `hidden` se mantienen), sin JS (`clearLabel`: su nombre
+  accesible).
+- `checkbox-field`: el slot es la etiqueta, para una etiqueta con enlaces (p.
+  ej. "Acepto los Términos de Uso"). `label` sigue valiendo para texto simple.
+- `section-header`: `titleId` pone un id en el título (para
+  `aria-labelledby`).
+- Errores del servidor en formularios enviados por `fetch`:
+  `Kole.setFieldErrors(form, errors)` recibe los `errors` de un 422 de Laravel
+  (`{ email: ['…'], 'items.0.name': ['…'] }`) y muestra cada uno en su campo
+  como la validación del propio kole (marco rojo, `aria-invalid`, mensaje
+  debajo, que desaparece cuando la persona edita el campo); limpia el intento
+  anterior, enfoca el primer campo con error y devuelve las claves sin campo
+  en el formulario. `Kole.setFieldError(control, message)` lo hace para un
+  campo (mensaje vacío limpia). También funciona en `checkbox-field`.
+
 ## 1.4.2
 
 CSS de [kole-react 1.3.2](https://github.com/celkecursos/kole-react/blob/main/CHANGELOG.es.md).

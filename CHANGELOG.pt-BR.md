@@ -2,6 +2,35 @@
 
 Tradução do [CHANGELOG.md](CHANGELOG.md) (o original, em inglês).
 
+## 1.5.0
+
+CSS do [kole-react 1.4.0](https://github.com/celkecursos/kole-react/blob/main/CHANGELOG.md).
+
+- `article-content`: as tabelas do texto (HTML de um editor) ganham estilo
+  próprio: linha de cabeçalho nas cores `--thead-*`, linha entre as linhas, e
+  uma tabela larga rola de lado em vez de alargar a coluna.
+- `content-card` no formato `row` aceita o slot `media`: uma foto 16:9 numa
+  primeira coluna, à esquerda do texto (em cima, no celular), com o `aside`
+  ainda à direita.
+- Ícones `book-open` e `newspaper`.
+- `list-item`: `linkAttributes` põe atributos no `<a>` de um item com link
+  (ex.: `rel="sponsored nofollow"`, `target`); os demais ficam no `<li>`.
+- `search-input`: `hidden` (nome => valor) envia campos junto com a busca, como
+  um filtro já aplicado (valores vazios ficam de fora); `clearable` mostra um ×
+  que leva ao mesmo endereço sem o termo (os campos `hidden` ficam), sem JS
+  (`clearLabel`: o nome acessível dele).
+- `checkbox-field`: o slot é o rótulo, para um rótulo com links (ex.: "Aceito
+  os Termos de Uso"). `label` continua valendo para texto simples.
+- `section-header`: `titleId` põe um id no título (para `aria-labelledby`).
+- Erros do servidor em formulários enviados por `fetch`:
+  `Kole.setFieldErrors(form, errors)` recebe os `errors` de um 422 do Laravel
+  (`{ email: ['…'], 'items.0.name': ['…'] }`) e mostra cada um no seu campo
+  como a validação do próprio kole (moldura vermelha, `aria-invalid`, mensagem
+  abaixo, que some quando a pessoa edita o campo); limpa a tentativa anterior,
+  foca o primeiro campo com erro e devolve as chaves sem campo no formulário.
+  `Kole.setFieldError(control, message)` faz isso para um campo (mensagem
+  vazia limpa). Também funciona no `checkbox-field`.
+
 ## 1.4.2
 
 CSS do [kole-react 1.3.2](https://github.com/celkecursos/kole-react/blob/main/CHANGELOG.md).

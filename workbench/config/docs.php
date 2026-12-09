@@ -207,6 +207,30 @@ return [
                     ['key' => 'menu.items.clmsS3', 'label' => 'Upload para o S3', 'route' => '/solutions/clms/videos/s3'],
                 ]],
             ]],
+            ['key' => 'menu.items.exams', 'label' => 'Concursos', 'icon' => 'landmark', 'children' => [
+                ['key' => 'menu.items.examsCandidate', 'label' => 'Candidato', 'children' => [
+                    ['key' => 'menu.items.examsDashboard', 'label' => 'Painel', 'route' => '/solutions/exams'],
+                    ['key' => 'menu.items.examsMyExams', 'label' => 'Meus concursos', 'route' => '/solutions/exams/my-exams'],
+                    ['key' => 'menu.items.examsNewExam', 'label' => 'Cadastrar concurso', 'route' => '/solutions/exams/my-exams/new'],
+                    ['key' => 'menu.items.examsAnswers', 'label' => 'Gabarito', 'route' => '/solutions/exams/answers'],
+                    ['key' => 'menu.items.examsRanking', 'label' => 'Ranking do cargo', 'route' => '/solutions/exams/ranking'],
+                ]],
+                ['key' => 'menu.items.examsFlashcards', 'label' => 'Flashcards', 'children' => [
+                    ['key' => 'menu.items.examsDecks', 'label' => 'Meus decks', 'route' => '/solutions/exams/flashcards'],
+                    ['key' => 'menu.items.examsDeck', 'label' => 'Deck', 'route' => '/solutions/exams/flashcards/deck'],
+                    ['key' => 'menu.items.examsStudy', 'label' => 'Estudar', 'route' => '/solutions/exams/flashcards/study'],
+                    ['key' => 'menu.items.examsStatistics', 'label' => 'Estatísticas', 'route' => '/solutions/exams/flashcards/statistics'],
+                ]],
+                ['key' => 'menu.items.examsAccount', 'label' => 'Conta', 'children' => [
+                    ['key' => 'menu.items.examsClub', 'label' => 'Clube Celke', 'route' => '/solutions/exams/club'],
+                    ['key' => 'menu.items.examsPlan', 'label' => 'Meu plano', 'route' => '/solutions/exams/plan'],
+                    ['key' => 'menu.items.examsProfile', 'label' => 'Perfil', 'route' => '/solutions/exams/profile'],
+                ]],
+                ['key' => 'menu.items.examsManager', 'label' => 'Gestão do cargo', 'children' => [
+                    ['key' => 'menu.items.examsStages', 'label' => 'Etapas do cargo', 'route' => '/solutions/exams/manager/stages'],
+                    ['key' => 'menu.items.examsQuestions', 'label' => 'Questões do caderno', 'route' => '/solutions/exams/manager/questions'],
+                ]],
+            ]],
         ]],
         ['id' => 'site', 'key' => 'menu.sections.site', 'label' => 'Site', 'items' => [
             ['key' => 'menu.items.siteGroupTemplate', 'label' => 'Site modelo', 'icon' => 'app-window', 'children' => [

@@ -31,6 +31,7 @@ CSS from [kole-react 1.4.0](https://github.com/celkecursos/kole-react/blob/main/
   focuses the first field with an error and returns the keys with no field in
   the form. `Kole.setFieldError(control, message)` does it for one field (an
   empty message clears it). It also works on `checkbox-field`.
+- `tabs`: link tabs (`href`) are no longer underlined.
 
 ## 1.4.2
 

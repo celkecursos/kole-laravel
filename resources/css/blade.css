@@ -69,7 +69,8 @@
   a.kl-tb-menu-item,
   a.kl-pagination-btn,
   a.kl-row-action,
-  a.kl-form-menu-item {
+  a.kl-form-menu-item,
+  a.kl-tabs-tab {
     text-decoration: none;
   }
   a.kl-table-sort {

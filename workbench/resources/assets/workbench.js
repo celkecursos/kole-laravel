@@ -1349,3 +1349,96 @@ doc.addEventListener('click', (e) => {
     el.hidden = el.dataset.side !== (flipped ? 'answer' : 'question');
   });
 });
+
+/* ---------- Concursos: a ChoiceGroup that saves on change ([data-exams-submit]: its own form, or the form with that id) ---------- */
+doc.addEventListener('kl-choice', (e) => {
+  const el = e.target instanceof Element ? e.target.closest('[data-exams-submit]') : null;
+  if (!el) return;
+  // Blade writes a bare attribute as data-exams-submit="data-exams-submit": only an existing id is another form
+  const other = doc.getElementById(el.getAttribute('data-exams-submit') || '');
+  const form = other ?? el.closest('form');
+  if (!form) return;
+  // the other form receives the value in its single named field (e.g. mode)
+  if (other) {
+    const field = [...form.elements].find((f) => f.name && f.name !== '_token');
+    if (field) field.value = e.detail;
+  }
+  setTimeout(() => form.requestSubmit(), 0);
+});
+
+/* ---------- Concursos answer sheet: the "x" clears the question; the count and the bar follow the bubbles ---------- */
+const examsSheetCount = (root) => {
+  const head = root.querySelector('[data-exams-sheet-head]');
+  if (!head) return;
+  const total = Number(head.dataset.total);
+  const n = root.querySelectorAll('.exams-sheet-q input:checked').length;
+  const text = head.dataset.text.replace('{n}', n);
+  head.querySelector('[data-exams-answered]').textContent = text;
+  const bar = head.querySelector('[role="progressbar"]');
+  if (bar) {
+    bar.setAttribute('aria-valuenow', String((n / total) * 100));
+    bar.setAttribute('aria-valuetext', text);
+    const fill = bar.firstElementChild;
+    if (fill) fill.style.width = `${(n / total) * 100}%`;
+  }
+};
+doc.addEventListener('change', (e) => {
+  const input = e.target instanceof Element ? e.target.closest('.exams-sheet-q input') : null;
+  if (!input) return;
+  const clear = input.closest('.exams-sheet-q').querySelector('[data-exams-clear]');
+  if (clear) clear.disabled = false;
+  examsSheetCount(input.closest('form'));
+});
+doc.addEventListener('click', (e) => {
+  const t = e.target instanceof Element ? e.target : null;
+  const clear = t?.closest('[data-exams-clear]');
+  if (clear) {
+    const q = clear.closest('.exams-sheet-q');
+    q.querySelectorAll('input').forEach((i) => (i.checked = false));
+    clear.disabled = true;
+    q.querySelector('input')?.focus();
+    examsSheetCount(clear.closest('form'));
+    return;
+  }
+
+  // the study card: "Ver dica" shows the hint; "Mostrar resposta" turns the card and shows the ratings
+  const study = t?.closest('[data-exams-study]');
+  if (study && t.closest('[data-exams-show-hint]')) {
+    const hint = study.querySelector('[data-exams-hint]');
+    if (hint) hint.hidden = false;
+    t.closest('[data-exams-show-hint]').remove();
+    return;
+  }
+  if (study && t.closest('[data-exams-show-answer]')) {
+    const hint = study.querySelector('[data-exams-hint]');
+    if (hint) hint.hidden = false;
+    study.querySelector('[data-exams-flip]').classList.add('is-flipped');
+    study.querySelector('[data-exams-front]').setAttribute('aria-hidden', 'true');
+    study.querySelector('[data-exams-back]').setAttribute('aria-hidden', 'false');
+    study.querySelector('[data-exams-ask]').hidden = true;
+    const rate = study.querySelector('[data-exams-rate]');
+    rate.hidden = false;
+    rate.querySelector('button')?.focus();
+    return;
+  }
+
+  // the deck's "Mais › Remover flashcard": confirmation (data-kl-confirm), then the form
+  if (t?.closest('[data-exams-remove-card]')) {
+    doc.getElementById('exams-remove-card')?.requestSubmit();
+    return;
+  }
+
+  // the referral link: copies it (the notice comes from data-kl-toast)
+  const copy = t?.closest('[data-exams-copy]');
+  if (copy) {
+    navigator.clipboard?.writeText(copy.getAttribute('data-exams-copy')).catch(() => undefined);
+    return;
+  }
+
+  // a side menu option without its own screen (Questões do caderno): a notice
+  const soon = t?.closest('[data-exams-soon] button.kl-form-menu-item:not(.is-on)');
+  if (soon) window.Kole?.toast({ severity: 'info', title: soon.textContent.trim() });
+});
+doc.addEventListener('focusin', (e) => {
+  if (e.target instanceof HTMLInputElement && e.target.matches('[data-exams-select]')) e.target.select();
+});

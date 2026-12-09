@@ -30,6 +30,7 @@ CSS do [kole-react 1.4.0](https://github.com/celkecursos/kole-react/blob/main/CH
   foca o primeiro campo com erro e devolve as chaves sem campo no formulário.
   `Kole.setFieldError(control, message)` faz isso para um campo (mensagem
   vazia limpa). Também funciona no `checkbox-field`.
+- `tabs`: as abas com link (`href`) não aparecem mais sublinhadas.
 
 ## 1.4.2
 

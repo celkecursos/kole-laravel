@@ -43,6 +43,10 @@ CSS from [kole-react 1.4.0](https://github.com/celkecursos/kole-react/blob/main/
 - `breadcrumb`: a section, group and item with the same name ("Concursos" ›
   "Concursos" › "Concursos") show once, keeping the step with the link.
 - `form`: on a phone, the side menu takes the full width (kole-react 1.4.0).
+- `data-kl-tooltip`: near the edge of the screen, the tip no longer wraps word
+  by word: it uses the width of its text (up to 18rem) and slides back into
+  the screen, with the arrow still pointing at the target.
+- `filter-bar`: on a phone, each field takes the whole line.
 
 ## 1.4.2
 

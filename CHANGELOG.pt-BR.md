@@ -44,6 +44,10 @@ CSS do [kole-react 1.4.0](https://github.com/celkecursos/kole-react/blob/main/CH
 - `breadcrumb`: seção, grupo e item com o mesmo nome ("Concursos" ›
   "Concursos" › "Concursos") aparecem uma vez só, mantendo o passo com link.
 - `form`: no celular, o menu lateral ocupa a largura toda (kole-react 1.4.0).
+- `data-kl-tooltip`: perto da borda da tela, a dica não quebra mais palavra por
+  palavra: usa a largura do texto (até 18rem) e desliza para dentro da tela,
+  com a seta ainda apontando para o alvo.
+- `filter-bar`: no celular, cada campo ocupa a linha inteira.
 
 ## 1.4.2
 

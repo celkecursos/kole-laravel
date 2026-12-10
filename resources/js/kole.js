@@ -514,6 +514,18 @@ const tooltip = {
     el.style.top = `${pos[0]}px`;
     el.style.left = `${pos[1]}px`;
     doc.body.append(el);
+    // near the edge of the screen the bubble slides inward; the arrow keeps pointing at the target
+    if (side === 'top' || side === 'bottom') {
+      const box = el.getBoundingClientRect();
+      const edge = 8;
+      let shift = 0;
+      if (box.right > window.innerWidth - edge) shift = Math.min(box.right - (window.innerWidth - edge), box.left - edge);
+      else if (box.left < edge) shift = box.left - edge;
+      if (shift) {
+        el.style.left = `${pos[1] - shift}px`;
+        el.style.setProperty('--kl-tooltip-shift', `${shift}px`);
+      }
+    }
     this.el = el;
     this.target = target;
   },

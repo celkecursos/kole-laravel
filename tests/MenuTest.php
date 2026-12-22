@@ -97,4 +97,32 @@ class MenuTest extends TestCase
         $this->assertSame('Cadastros › Usuários', $leaves[1]['breadcrumb']);
         $this->assertSame('users', $leaves[1]['icon'], 'herda o ícone do grupo');
     }
+
+    public function test_current_route_set_by_the_app_wins_over_the_request_path(): void
+    {
+        Kole::menu($this->definition());
+        $this->get('/'); // the request's path is "/", outside every item
+
+        $this->assertNull(Kole::currentRoute());
+        Kole::currentRoute('/usuarios/novo');
+
+        $this->assertSame('/usuarios/novo', Kole::currentRoute());
+        $this->assertSame(['Início', 'Cadastros', 'Usuários', 'Novo usuário'], array_column(Kole::breadcrumb(), 'label'));
+        $this->assertTrue(Kole::resolvedMenu()->sections()[1]['items'][0]['hasActive']);
+    }
+
+    public function test_breadcrumb_shows_a_repeated_name_once(): void
+    {
+        Kole::menu([['label' => 'Concursos', 'items' => [
+            ['label' => 'Concursos', 'icon' => 'briefcase', 'children' => [
+                ['label' => 'Concursos', 'route' => 'usuarios.index'],
+            ]],
+        ]]]);
+        $this->get('/usuarios');
+
+        $breadcrumb = Kole::breadcrumb(Kole::resolvedMenu('/usuarios'));
+
+        $this->assertSame(['Início', 'Concursos'], array_column($breadcrumb, 'label'));
+        $this->assertNotEmpty($breadcrumb[1]['route'], 'keeps the step with the link');
+    }
 }

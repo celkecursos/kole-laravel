@@ -1,13 +1,14 @@
 {{--
     The template website's frame (kole-react demo/pages/site/Site.tsx): SiteShell with the menu, the notice
     strip, the footer and the support chat. Replace "Sua Marca" and the texts with the company's.
+    `nav` and `home` swap the menu and the brand's link (the public exams pages have their own).
 --}}
-@props(['title' => null])
+@props(['title' => null, 'nav' => null, 'home' => '/site'])
 @php
     $s = fn (string $k, array $v = []) => t('pages.site.texts.'.$k, $v);
     $brand = tc('Sua Marca');
     $logo = '/workbench-assets/img/site-logo.svg';
-    $nav = [['label' => $s('home'), 'route' => '/site'], ['label' => $s('about'), 'route' => '/site/about'], ['label' => $s('services'), 'route' => '/site/services'], ['label' => t('pages.siteCourses.texts.courses'), 'route' => '/site/courses'],
+    $nav ??= [['label' => $s('home'), 'route' => '/site'], ['label' => $s('about'), 'route' => '/site/about'], ['label' => $s('services'), 'route' => '/site/services'], ['label' => t('pages.siteCourses.texts.courses'), 'route' => '/site/courses'],
         ['label' => $s('blog'), 'route' => '/site/blog'], ['label' => $s('contact'), 'route' => '/site/contact']];
     $support = json_encode([
         'name' => $brand,
@@ -29,7 +30,7 @@
         <script type="module" src="/kole/js/kole.js"></script>
         <script type="module" src="/workbench-assets/workbench.js"></script>
     </x-slot:head>
-    <x-kole::site-shell :brand="['name' => $brand, 'href' => '/site', 'logo' => $logo]" :nav="$nav">
+    <x-kole::site-shell :brand="['name' => $brand, 'href' => $home, 'logo' => $logo]" :nav="$nav">
         <x-slot:warning><b>{{ tc('Novidade:') }}</b> {{ tc('conheça a nova versão do nosso serviço.') }} <a href="/site/blog">{{ tc('Saiba mais →') }}</a></x-slot:warning>
         <x-slot:sidebarNotice><span>(11) 0000-0000</span><span>{{ $s('contatoSuamarcaCom') }}</span></x-slot:sidebarNotice>
         <x-slot:actions>

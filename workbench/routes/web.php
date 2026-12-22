@@ -785,6 +785,9 @@ Route::delete('/solutions/finance/goal/{id}', function (string $id) {
 // the CLMS solution's actions (routes/clms.php)
 require __DIR__.'/clms.php';
 
+// the Concursos solution's actions (routes/exams.php)
+require __DIR__.'/exams.php';
+
 Route::get('/{path}', function (string $path) {
     $view = Catalog::pageView('/'.$path);
     abort_unless($view !== null, 404);

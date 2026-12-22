@@ -515,6 +515,7 @@ return [
     ],
     'site' => [
         'search' => 'Pesquisar',
+        'clearSearch' => 'Limpar busca',
         'homePage' => ':name: página inicial',
         'openMenu' => 'Abrir o menu',
         'socialMedia' => 'Redes sociais',

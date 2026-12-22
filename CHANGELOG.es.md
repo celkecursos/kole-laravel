@@ -2,6 +2,58 @@
 
 Traducción del [CHANGELOG.md](CHANGELOG.md) (el original, en inglés).
 
+## 1.5.0
+
+CSS de [kole-react 1.4.0](https://github.com/celkecursos/kole-react/blob/main/CHANGELOG.es.md).
+
+- `article-content`: las tablas del texto (HTML de un editor) tienen estilo
+  propio: fila de encabezado en los colores `--thead-*`, una línea entre las
+  filas, y una tabla ancha se desplaza de lado en vez de ensanchar la columna.
+- `content-card` en el formato `row` acepta el slot `media`: una foto 16:9 en
+  una primera columna, a la izquierda del texto (arriba, en el celular), con el
+  `aside` todavía a la derecha.
+- Íconos `book-open` y `newspaper`.
+- `list-item`: `linkAttributes` pone atributos en el `<a>` de un ítem con
+  enlace (p. ej. `rel="sponsored nofollow"`, `target`); los demás quedan en el
+  `<li>`.
+- `search-input`: `hidden` (nombre => valor) envía campos junto con la
+  búsqueda, como un filtro ya aplicado (los valores vacíos quedan fuera);
+  `clearable` muestra una × que lleva a la misma dirección sin el término
+  (los campos `hidden` se mantienen), sin JS (`clearLabel`: su nombre
+  accesible).
+- `checkbox-field`: el slot es la etiqueta, para una etiqueta con enlaces (p.
+  ej. "Acepto los Términos de Uso"). `label` sigue valiendo para texto simple.
+- `section-header`: `titleId` pone un id en el título (para
+  `aria-labelledby`).
+- Errores del servidor en formularios enviados por `fetch`:
+  `Kole.setFieldErrors(form, errors)` recibe los `errors` de un 422 de Laravel
+  (`{ email: ['…'], 'items.0.name': ['…'] }`) y muestra cada uno en su campo
+  como la validación del propio kole (marco rojo, `aria-invalid`, mensaje
+  debajo, que desaparece cuando la persona edita el campo); limpia el intento
+  anterior, enfoca el primer campo con error y devuelve las claves sin campo
+  en el formulario. `Kole.setFieldError(control, message)` lo hace para un
+  campo (mensaje vacío limpia). También funciona en `checkbox-field`.
+- `tabs`: las pestañas con enlace (`href`) ya no aparecen subrayadas.
+- `form`: `plain` mantiene el marco (encabezado, menú lateral, secciones) sin
+  el `<form>`, el CSRF y el pie Cancelar/Guardar — para una pantalla de
+  visualización, o una página del menú con varios formularios propios (o
+  filas con botón de eliminar). El slot `headerActions` pone botones a la
+  derecha del encabezado. Solo en Laravel.
+- `Kole::currentRoute($path)`: la app indica a qué ítem del menú pertenece la
+  página cuando su dirección no está bajo la del ítem (p. ej. una página de
+  ranking que forma parte de "Concursos"). El menú lateral y el breadcrumb
+  automático usan esa ruta en lugar de la de la solicitud; queda guardada en
+  la solicitud (Octane). Solo en Laravel.
+- `breadcrumb`: sección, grupo e ítem con el mismo nombre ("Concursos" ›
+  "Concursos" › "Concursos") aparecen una sola vez, manteniendo el paso con
+  enlace.
+- `form`: en el celular, el menú lateral ocupa todo el ancho (kole-react
+  1.4.0).
+- `data-kl-tooltip`: cerca del borde de la pantalla, la sugerencia ya no se
+  corta palabra por palabra: usa el ancho del texto (hasta 18rem) y se desliza
+  hacia dentro de la pantalla, con la flecha todavía apuntando al objetivo.
+- `filter-bar`: en el celular, cada campo ocupa toda la línea.
+
 ## 1.4.2
 
 CSS de [kole-react 1.3.2](https://github.com/celkecursos/kole-react/blob/main/CHANGELOG.es.md).

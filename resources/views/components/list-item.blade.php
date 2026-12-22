@@ -5,6 +5,9 @@
     <x-kole::list-item icon="file-text" title="Relatório mensal" href="{{ route('reports.show', 1) }}">Gerado hoje</x-kole::list-item>
     <x-kole::list-item checkbox="box" name="notify[]" value="email" :checked="true">Por e-mail</x-kole::list-item>
 
+    `linkAttributes`: extra attributes on the <a> of a link item, e.g.
+    :link-attributes="['rel' => 'sponsored nofollow', 'target' => '_blank']" (the <li> keeps the others).
+
     `title`: bold line above the content. `icon` (or slot `start`: avatar, tile…) on the left; slot `end`
     on the right (badge, count, date). `active`, `disabled`, `color` (light tone) + `solid`.
 --}}
@@ -20,6 +23,7 @@
     'name' => null,
     'value' => '1',
     'checked' => false,
+    'linkAttributes' => [],
 ])
 @php
     $color = in_array($color, ['primary', 'secondary', 'success', 'warning', 'danger', 'info', 'accent', 'dark'], true) ? $color : null;
@@ -34,7 +38,7 @@
     @if ($checkbox)
         <label class="kl-list-body kl-list-body--action">
     @elseif ($link)
-        <a class="kl-list-body kl-list-body--action" href="{{ \Celke\Kole\Url::link($href) }}" @if ($active) aria-current="page" @endif>
+        <a class="kl-list-body kl-list-body--action" href="{{ \Celke\Kole\Url::link($href) }}" @if ($active) aria-current="page" @endif {{ \Celke\Kole\Attributes::bag((array) $linkAttributes) }}>
     @else
         <div class="kl-list-body">
     @endif

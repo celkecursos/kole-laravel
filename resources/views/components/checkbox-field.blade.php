@@ -3,6 +3,9 @@
 
     <x-kole::checkbox-field name="ativo" label="Usuário ativo" :value="$user->ativo" appearance="switch" />
 
+    A label with links or emphasis goes in the slot (it takes the place of `label`):
+    <x-kole::checkbox-field name="accept_terms" required>I accept the <a href="/terms">Terms of Use</a></x-kole::checkbox-field>
+
     Unchecked sends `uncheckedValue` ('0' by default) in a hidden input before
     the checkbox, so the controller always gets the field; `:unchecked-value="false"` removes it
     (not null: Blade swaps a null prop for the default). `required`: kole.js checks it when the form
@@ -49,7 +52,9 @@
     <label @class(['kl-check', 'kl-check--switch' => $appearance === 'switch'])>
         <input {{ $input }}>
         <span class="kl-check-visual" aria-hidden="true"></span>
-        @if ($label)
+        @if ($slot->isNotEmpty())
+            <span class="kl-check-label">{{ $slot }}@if ($required)<span class="kl-field-required" aria-hidden="true">*</span>@endif</span>
+        @elseif ($label)
             <span class="kl-check-label">{{ $label }}@if ($required)<span class="kl-field-required" aria-hidden="true">*</span>@endif</span>
         @endif
     </label>

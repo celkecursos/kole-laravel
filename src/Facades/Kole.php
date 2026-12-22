@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\Facade;
 
 /**
  * @method static KoleManager menu(\Closure|array $menu)
+ * @method static string|null currentRoute(?string $path = null)
  * @method static KoleManager usuario(\Closure|array|null $user)
  * @method static KoleManager menuUsuario(\Closure|array $items)
  * @method static KoleManager notificacoes(\Closure|array|null $notifications)

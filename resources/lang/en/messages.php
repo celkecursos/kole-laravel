@@ -515,6 +515,7 @@ return [
     ],
     'site' => [
         'search' => 'Search',
+        'clearSearch' => 'Clear search',
         'homePage' => ':name: home page',
         'openMenu' => 'Open the menu',
         'socialMedia' => 'Social media',

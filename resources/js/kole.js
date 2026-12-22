@@ -31,7 +31,7 @@ const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 import { setCodeHighlighter, startComponentEvents, startComponents } from './components.js';
-import { startFieldEvents, startFields } from './fields.js';
+import { setFieldError, setFieldErrors, startFieldEvents, startFields } from './fields.js';
 import { startWidgetEvents, startWidgets } from './widgets.js';
 import { startBoardEvents, startBoards } from './board.js';
 import { startKanbanEvents, startKanbans } from './kanban.js';
@@ -514,6 +514,18 @@ const tooltip = {
     el.style.top = `${pos[0]}px`;
     el.style.left = `${pos[1]}px`;
     doc.body.append(el);
+    // near the edge of the screen the bubble slides inward; the arrow keeps pointing at the target
+    if (side === 'top' || side === 'bottom') {
+      const box = el.getBoundingClientRect();
+      const edge = 8;
+      let shift = 0;
+      if (box.right > window.innerWidth - edge) shift = Math.min(box.right - (window.innerWidth - edge), box.left - edge);
+      else if (box.left < edge) shift = box.left - edge;
+      if (shift) {
+        el.style.left = `${pos[1] - shift}px`;
+        el.style.setProperty('--kl-tooltip-shift', `${shift}px`);
+      }
+    }
     this.el = el;
     this.target = target;
   },
@@ -1001,6 +1013,8 @@ const Kole = {
   formatVideoTime,
   pageLoading,
   setCodeHighlighter,
+  setFieldError,
+  setFieldErrors,
   toast: (options) => toasts.show(options),
   confirm: (options) => confirm.ask(options),
   openDialog: (id) => dialogs.open(id),

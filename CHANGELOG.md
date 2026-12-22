@@ -2,6 +2,52 @@
 
 Also in [Portuguese](CHANGELOG.pt-BR.md) and [Spanish](CHANGELOG.es.md).
 
+## 1.5.0
+
+CSS from [kole-react 1.4.0](https://github.com/celkecursos/kole-react/blob/main/CHANGELOG.en.md).
+
+- `article-content`: tables from the text (an editor's HTML) get their own
+  style: header row in the `--thead-*` colors, a line between rows, and a wide
+  table scrolls sideways instead of widening the column.
+- `content-card` in the `row` format accepts the `media` slot: a 16:9 photo in
+  a first column, on the left of the text (on top on a phone), with the
+  `aside` still on the right.
+- Icons `book-open` and `newspaper`.
+- `list-item`: `linkAttributes` puts attributes on the `<a>` of a link item
+  (e.g. `rel="sponsored nofollow"`, `target`); the others stay on the `<li>`.
+- `search-input`: `hidden` (name => value) sends fields along with the search,
+  such as a filter already applied (empty values are left out); `clearable`
+  shows an × linking to the same address without the term (the `hidden`
+  fields stay), without JS (`clearLabel`: its accessible name).
+- `checkbox-field`: the slot is the label, for a label with links (e.g. "I
+  accept the Terms of Use"). `label` still works for plain text.
+- `section-header`: `titleId` puts an id on the heading (for
+  `aria-labelledby`).
+- Errors from the server in forms sent by `fetch`:
+  `Kole.setFieldErrors(form, errors)` takes the `errors` of a Laravel 422
+  (`{ email: ['…'], 'items.0.name': ['…'] }`) and shows each one on its field
+  like kole's own validation (red frame, `aria-invalid`, message below, which
+  goes away when the person edits the field); it clears the previous attempt,
+  focuses the first field with an error and returns the keys with no field in
+  the form. `Kole.setFieldError(control, message)` does it for one field (an
+  empty message clears it). It also works on `checkbox-field`.
+- `tabs`: link tabs (`href`) are no longer underlined.
+- `form`: `plain` keeps the frame (header, side menu, sections) without the
+  `<form>`, CSRF and the Cancel/Save footer — for a view screen, or a menu
+  page that holds several forms of its own (or rows with a remove button). The
+  `headerActions` slot puts buttons on the right of the header. Laravel only.
+- `Kole::currentRoute($path)`: the app says which menu item the page belongs to
+  when its address isn't under the item's (e.g. a ranking page that is part of
+  "Exams"). The sidebar and the automatic breadcrumb use it instead of the
+  request's path; it lives in the request (Octane). Laravel only.
+- `breadcrumb`: a section, group and item with the same name ("Concursos" ›
+  "Concursos" › "Concursos") show once, keeping the step with the link.
+- `form`: on a phone, the side menu takes the full width (kole-react 1.4.0).
+- `data-kl-tooltip`: near the edge of the screen, the tip no longer wraps word
+  by word: it uses the width of its text (up to 18rem) and slides back into
+  the screen, with the arrow still pointing at the target.
+- `filter-bar`: on a phone, each field takes the whole line.
+
 ## 1.4.2
 
 CSS from [kole-react 1.3.2](https://github.com/celkecursos/kole-react/blob/main/CHANGELOG.en.md).

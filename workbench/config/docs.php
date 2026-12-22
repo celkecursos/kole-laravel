@@ -207,6 +207,30 @@ return [
                     ['key' => 'menu.items.clmsS3', 'label' => 'Upload para o S3', 'route' => '/solutions/clms/videos/s3'],
                 ]],
             ]],
+            ['key' => 'menu.items.exams', 'label' => 'Concursos', 'icon' => 'landmark', 'children' => [
+                ['key' => 'menu.items.examsCandidate', 'label' => 'Candidato', 'children' => [
+                    ['key' => 'menu.items.examsDashboard', 'label' => 'Painel', 'route' => '/solutions/exams'],
+                    ['key' => 'menu.items.examsMyExams', 'label' => 'Meus concursos', 'route' => '/solutions/exams/my-exams'],
+                    ['key' => 'menu.items.examsNewExam', 'label' => 'Cadastrar concurso', 'route' => '/solutions/exams/my-exams/new'],
+                    ['key' => 'menu.items.examsAnswers', 'label' => 'Gabarito', 'route' => '/solutions/exams/answers'],
+                    ['key' => 'menu.items.examsRanking', 'label' => 'Ranking do cargo', 'route' => '/solutions/exams/ranking'],
+                ]],
+                ['key' => 'menu.items.examsFlashcards', 'label' => 'Flashcards', 'children' => [
+                    ['key' => 'menu.items.examsDecks', 'label' => 'Meus decks', 'route' => '/solutions/exams/flashcards'],
+                    ['key' => 'menu.items.examsDeck', 'label' => 'Deck', 'route' => '/solutions/exams/flashcards/deck'],
+                    ['key' => 'menu.items.examsStudy', 'label' => 'Estudar', 'route' => '/solutions/exams/flashcards/study'],
+                    ['key' => 'menu.items.examsStatistics', 'label' => 'Estatísticas', 'route' => '/solutions/exams/flashcards/statistics'],
+                ]],
+                ['key' => 'menu.items.examsAccount', 'label' => 'Conta', 'children' => [
+                    ['key' => 'menu.items.examsClub', 'label' => 'Clube Celke', 'route' => '/solutions/exams/club'],
+                    ['key' => 'menu.items.examsPlan', 'label' => 'Meu plano', 'route' => '/solutions/exams/plan'],
+                    ['key' => 'menu.items.examsProfile', 'label' => 'Perfil', 'route' => '/solutions/exams/profile'],
+                ]],
+                ['key' => 'menu.items.examsManager', 'label' => 'Gestão do cargo', 'children' => [
+                    ['key' => 'menu.items.examsStages', 'label' => 'Etapas do cargo', 'route' => '/solutions/exams/manager/stages'],
+                    ['key' => 'menu.items.examsQuestions', 'label' => 'Questões do caderno', 'route' => '/solutions/exams/manager/questions'],
+                ]],
+            ]],
         ]],
         ['id' => 'site', 'key' => 'menu.sections.site', 'label' => 'Site', 'items' => [
             ['key' => 'menu.items.siteGroupTemplate', 'label' => 'Site modelo', 'icon' => 'app-window', 'children' => [
@@ -227,6 +251,15 @@ return [
                 ['key' => 'menu.items.siteCourseHtml', 'label' => 'Curso em HTML', 'route' => '/site/courses/course-html'],
                 ['key' => 'menu.items.siteCourseHtmlNoTimer', 'label' => 'Curso em HTML (sem contador)', 'route' => '/site/courses/course-html-2'],
                 ['key' => 'menu.items.siteFreeMaterial', 'label' => 'Material gratuito', 'route' => '/site/free-material'],
+            ]],
+            ['key' => 'menu.items.siteGroupExams', 'label' => 'Concursos', 'icon' => 'landmark', 'children' => [
+                ['key' => 'menu.items.siteExams', 'label' => 'Concursos', 'route' => '/site/exams'],
+                ['key' => 'menu.items.siteExamsNews', 'label' => 'Notícias', 'route' => '/site/exams/news'],
+                ['key' => 'menu.items.siteExamsArticle', 'label' => 'Notícia', 'route' => '/site/exams/article'],
+                ['key' => 'menu.items.siteExamsRanking', 'label' => 'Ranking de cargos', 'route' => '/site/exams/ranking'],
+                ['key' => 'menu.items.siteExamsPosition', 'label' => 'Ranking do cargo', 'route' => '/site/exams/ranking-position'],
+                ['key' => 'menu.items.siteExamsFlashcards', 'label' => 'Flashcards', 'route' => '/site/exams/flashcards'],
+                ['key' => 'menu.items.siteExamsMaterial', 'label' => 'Material de estudo', 'route' => '/site/exams/material'],
             ]],
             ['key' => 'menu.items.siteGroupLegal', 'label' => 'Legais', 'icon' => 'shield', 'children' => [
                 ['key' => 'menu.items.siteTerms', 'label' => 'Termos de uso', 'route' => '/site/terms'],

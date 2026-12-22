@@ -69,7 +69,8 @@
   a.kl-tb-menu-item,
   a.kl-pagination-btn,
   a.kl-row-action,
-  a.kl-form-menu-item {
+  a.kl-form-menu-item,
+  a.kl-tabs-tab {
     text-decoration: none;
   }
   a.kl-table-sort {
@@ -252,5 +253,31 @@
     .kl-loading--overlay.kl-page-loading {
       animation: none;
     }
+  }
+  /* ---------- search-input `clearable`: × between the field and the Search button ---------- */
+  .kl-search-input-clear {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 2rem;
+    height: 2rem;
+    padding: 0;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--t4);
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .kl-search-input-clear:hover {
+    background: var(--surf-3);
+    color: var(--ink);
+  }
+  .kl-search-input-clear:focus-visible {
+    outline: 0.125rem solid var(--primary);
+    outline-offset: 0.0625rem;
+  }
+  .kl-search-input--accent .kl-search-input-clear:hover {
+    color: var(--navy);
   }
 }
